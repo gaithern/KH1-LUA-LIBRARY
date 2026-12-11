@@ -288,6 +288,8 @@ chests_interaction = 0x2B3904
 examine_interaction = 0x2929F9
 talk_interaction = 0x292A39
 trinity_interaction = 0x1A2DAF
+fnc_cmdmenu_offer_limit = 0x28AF60
+fnc_cmdmenu_offer_limit_call = 0x292B12
 
 -- show prompt
 boxMemory = 0x283BD90

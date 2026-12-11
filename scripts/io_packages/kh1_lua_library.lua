@@ -134,6 +134,15 @@ local function get_current_animation()
     return ReadByte(ReadLong(soraPointer)+0x164, true)
 end
 
+local function is_sora_held_by_object_event()
+    local sora = ReadLong(g_SoraObjPtr)
+    if sora == 0 then
+        return false
+    end
+    local object_event_flags = ReadInt(sora + 0x444, true)
+    return (object_event_flags & 2) ~= 0
+end
+
 local function get_stats_page(entity)
     -- Gets an entity's/actor's refrenced stat page
     if entity == 0 then
@@ -753,6 +762,7 @@ return {
     get_gummi_select = get_gummi_select,
     get_animation_speed = get_animation_speed,
     get_current_animation = get_current_animation,
+    is_sora_held_by_object_event = is_sora_held_by_object_event,
     get_ground_combo_length_limit = get_ground_combo_length_limit,
     get_air_combo_length_limit = get_air_combo_length_limit,
     get_animation_time = get_animation_time,

@@ -289,6 +289,8 @@ chests_interaction = 0x2B5AA4
 examine_interaction = 0x294B89
 talk_interaction = 0x294BC9
 trinity_interaction = 0x1A4EFF
+fnc_cmdmenu_offer_limit = 0x28D0F0
+fnc_cmdmenu_offer_limit_call = 0x294CA2
 syscall_battle_check = 0x1AD52E
 
 -- show prompt
