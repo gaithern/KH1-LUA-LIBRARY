@@ -2,12 +2,15 @@
 
 -- Ends a cutscene skip right before a gift popup opens, so the reward is shown.
 -- Replaces the open window syscalls in g_EVSyscallTable with Lua functions through cffi.
+-- Also leaves Skip out of the pause menu while a text box is on screen, because a skip can leave it stuck open.
 
 local cffi = require("cffi")
+local call_redirect = require("helpers.call_redirect")
 
 cffi.cdef[[
     typedef uint64_t (*ShowSkippedRewardsSyscall)(void* thread);
     typedef uint64_t (*ShowSkippedRewardsEndSkip)(void);
+    typedef int (*ShowSkippedRewardsSkipMenuCondition)(void);
 ]]
 
 local SYSCALL_OPEN_WINDOW = 0x000
@@ -81,12 +84,29 @@ local function point_slot_at(syscall_number, replacement)
     WriteLong(syscall_slot(syscall_number), replacement_address)
 end
 
+local function is_any_window_open()
+    if ReadInt(g_EVWindowActivity) ~= 0 then
+        return true
+    end
+    return false
+end
+
+local function skip_menu_condition_unless_window_open()
+    local worked, window_open = pcall(is_any_window_open)
+    if worked and window_open then
+        return 0
+    end
+    local original = cffi.cast("ShowSkippedRewardsSkipMenuCondition", BASE_ADDR + fnc_skip_menu_condition)
+    return original()
+end
+
 local function disable()
     if not enabled then
         return true
     end
     WriteLong(syscall_slot(SYSCALL_OPEN_WINDOW), BASE_ADDR + fnc_000_open_window)
     WriteLong(syscall_slot(SYSCALL_OPEN_WINDOW_NO_CLOSE), BASE_ADDR + fnc_0B1_open_window_no_close)
+    call_redirect.restore(fnc_skip_menu_condition_call)
     enabled = false
     return true
 end
@@ -96,7 +116,12 @@ local function enable()
         return true
     end
     if g_EVSyscallTable == nil or inCutscene == nil or fnc_end_event_skip == nil
-        or fnc_000_open_window == nil or fnc_0B1_open_window_no_close == nil then
+        or fnc_000_open_window == nil or fnc_0B1_open_window_no_close == nil
+        or g_EVWindowActivity == nil or fnc_skip_menu_condition == nil or fnc_skip_menu_condition_call == nil then
+        return false
+    end
+    if not call_redirect.redirect_call(fnc_skip_menu_condition_call, fnc_skip_menu_condition,
+        "ShowSkippedRewardsSkipMenuCondition", skip_menu_condition_unless_window_open) then
         return false
     end
     open_window_replacement = make_replacement(BASE_ADDR + fnc_000_open_window)
