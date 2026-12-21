@@ -30,6 +30,8 @@ local script_context = nil
 local log_path = nil
 local slot_views = {}
 
+local game_functions = {}
+
 local function to_address(pointer)
     return cffi.tonumber(cffi.cast("uintptr_t", pointer))
 end
@@ -45,9 +47,17 @@ local function function_type(argument_count)
     return "uint64_t (*)(" .. table.concat(argument_types, ", ") .. ")"
 end
 
+local function game_function_at(rva, argument_count)
+    local key = rva .. ":" .. argument_count
+    if game_functions[key] == nil then
+        game_functions[key] = cffi.cast(function_type(argument_count), BASE_ADDR + rva)
+    end
+    return game_functions[key]
+end
+
 local function call_function(rva, ...)
     local arguments = {...}
-    local game_function = cffi.cast(function_type(#arguments), BASE_ADDR + rva)
+    local game_function = game_function_at(rva, #arguments)
     local result = game_function(table.unpack(arguments))
     return true, cffi.tonumber(result)
 end

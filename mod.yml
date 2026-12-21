@@ -50,14 +50,50 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/memory_locations.lua
+- name: scripts/io_packages/modules/actor_looks.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/actor_looks.lua
+- name: scripts/io_packages/modules/actors.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/actors.lua
+- name: scripts/io_packages/modules/attacks.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/attacks.lua
+- name: scripts/io_packages/modules/command_menu.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/command_menu.lua
 - name: scripts/io_packages/modules/creature_data.lua
   method: copy
   source:
   - name: scripts/io_packages/modules/creature_data.lua
+- name: scripts/io_packages/modules/enemy_effects.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/enemy_effects.lua
+- name: scripts/io_packages/modules/enemy_hits.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/enemy_hits.lua
+- name: scripts/io_packages/modules/enemy_kills.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/enemy_kills.lua
+- name: scripts/io_packages/modules/floor_rings.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/floor_rings.lua
 - name: scripts/io_packages/modules/level_up_prompt.lua
   method: copy
   source:
   - name: scripts/io_packages/modules/level_up_prompt.lua
+- name: scripts/io_packages/modules/lock_on_label.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/lock_on_label.lua
 - name: scripts/io_packages/modules/menus.lua
   method: copy
   source:
@@ -114,6 +150,10 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/skip_summon_animations.lua
+- name: scripts/io_packages/modules/sora.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/sora.lua
 - name: scripts/io_packages/modules/spawn_enemy.lua
   method: copy
   source:
@@ -130,6 +170,10 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/text_boxes/notify_window.lua
+- name: scripts/io_packages/modules/unflinching.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/unflinching.lua
 - name: scripts/kh1_one_time_drops_driver.lua
   method: copy
   source:
