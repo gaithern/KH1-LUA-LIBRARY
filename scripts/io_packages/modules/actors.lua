@@ -33,7 +33,9 @@ local HELD_STILL_BIT = 1
 local NORMAL_MOTION_SPEED = 1.0
 local STOPPED_MOTION_SPEED = 0.0
 
+local RECORD_WAVE = 0x48
 local RECORD_CHARACTER_ID = 0x4C
+local RECORD_ENCOUNTER_GROUP = 0x58
 
 local STATS_HP = 0x3C
 local STATS_MAX_HP = 0x40
@@ -48,6 +50,8 @@ local ELEMENT_FIRE = 2
 local ELEMENT_BLIZZARD = 3
 local ELEMENT_THUNDER = 4
 local ELEMENT_DARK = 5
+local ELEMENT_PERCENT_HP = 8
+local ELEMENT_STOP = 9
 
 local function resolve(handle)
     if handle == 0 then
@@ -118,16 +122,24 @@ local function heal_actor(actor, amount)
     end
 end
 
+local function set_max_hp(actor, new_max_hp)
+    local stats = stats_of(actor)
+    if stats == 0 then
+        return
+    end
+    local max_hp = ReadInt(stats + STATS_MAX_HP, true)
+    local hp = ReadInt(stats + STATS_HP, true) + (new_max_hp - max_hp)
+    WriteInt(stats + STATS_MAX_HP, new_max_hp, true)
+    WriteInt(stats + STATS_HP, hp, true)
+end
+
 local function multiply_max_hp(actor, multiplier)
     local stats = stats_of(actor)
     if stats == 0 then
         return
     end
     local max_hp = ReadInt(stats + STATS_MAX_HP, true)
-    local new_max_hp = max_hp * multiplier
-    local hp = ReadInt(stats + STATS_HP, true) + (new_max_hp - max_hp)
-    WriteInt(stats + STATS_MAX_HP, new_max_hp, true)
-    WriteInt(stats + STATS_HP, hp, true)
+    set_max_hp(actor, max_hp * multiplier)
 end
 
 local function actor_tag_of(actor)
@@ -153,6 +165,14 @@ local function actor_resistance(actor, element)
         return NO_RESISTANCE
     end
     return ReadFloat(stats + STATS_RESISTANCES + element * 4, true)
+end
+
+local function set_actor_resistance(actor, element, multiplier)
+    local stats = stats_of(actor)
+    if stats == 0 then
+        return
+    end
+    WriteFloat(stats + STATS_RESISTANCES + element * 4, multiplier, true)
 end
 
 local function team_of(actor)
@@ -181,12 +201,32 @@ local function is_party_member(actor)
     return team_of(actor) == PARTY_TEAM
 end
 
+local function placement_record_of(actor)
+    return resolve(ReadInt(actor + ACTOR_PLACEMENT_RECORD_HANDLE, true) & LOW_32_BITS)
+end
+
 local function character_id_of(actor)
-    local record = resolve(ReadInt(actor + ACTOR_PLACEMENT_RECORD_HANDLE, true) & LOW_32_BITS)
+    local record = placement_record_of(actor)
     if record == 0 then
         return nil
     end
     return ReadShort(record + RECORD_CHARACTER_ID, true)
+end
+
+local function encounter_group_of(actor)
+    local record = placement_record_of(actor)
+    if record == 0 then
+        return nil
+    end
+    return ReadByte(record + RECORD_ENCOUNTER_GROUP, true)
+end
+
+local function wave_of(actor)
+    local record = placement_record_of(actor)
+    if record == 0 then
+        return nil
+    end
+    return ReadShort(record + RECORD_WAVE, true)
 end
 
 local function actor_position(actor)
@@ -267,6 +307,8 @@ return {
     ELEMENT_BLIZZARD = ELEMENT_BLIZZARD,
     ELEMENT_THUNDER = ELEMENT_THUNDER,
     ELEMENT_DARK = ELEMENT_DARK,
+    ELEMENT_PERCENT_HP = ELEMENT_PERCENT_HP,
+    ELEMENT_STOP = ELEMENT_STOP,
     PARTY_TEAM = PARTY_TEAM,
     ENEMY_TEAM = ENEMY_TEAM,
     for_each_live_actor = for_each_live_actor,
@@ -275,14 +317,18 @@ return {
     hp_of = hp_of,
     max_hp_of = max_hp_of,
     heal_actor = heal_actor,
+    set_max_hp = set_max_hp,
     multiply_max_hp = multiply_max_hp,
     actor_tag_of = actor_tag_of,
     set_actor_tag = set_actor_tag,
     actor_resistance = actor_resistance,
+    set_actor_resistance = set_actor_resistance,
     team_of = team_of,
     is_enemy = is_enemy,
     is_party_member = is_party_member,
     character_id_of = character_id_of,
+    encounter_group_of = encounter_group_of,
+    wave_of = wave_of,
     actor_position = actor_position,
     distance_between = distance_between,
     actor_is_on_ground = actor_is_on_ground,
