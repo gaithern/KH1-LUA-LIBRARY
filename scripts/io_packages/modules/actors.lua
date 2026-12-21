@@ -186,7 +186,7 @@ local function character_id_of(actor)
     if record == 0 then
         return nil
     end
-    return ReadInt(record + RECORD_CHARACTER_ID, true)
+    return ReadShort(record + RECORD_CHARACTER_ID, true)
 end
 
 local function actor_position(actor)

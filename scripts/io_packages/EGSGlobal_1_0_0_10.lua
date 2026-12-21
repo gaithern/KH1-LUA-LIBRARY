@@ -498,6 +498,7 @@ fnc_hit_dispatch_to_victim_call_process_reactions = 0x2B6CD0
 fnc_build_hit_context = 0x2B0C30
 fnc_apply_attack_to_actor = 0x2BD180
 fnc_shape_overlaps_actor_body = 0x2B4950
+fnc_pad_rumble = 0x28D740
 g_CommandMenus = 0x529600
 fnc_cmdmenu_fill_top = 0x292090
 fnc_command_menu_input_tick_call_fill = 0x2917A8

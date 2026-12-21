@@ -32,7 +32,7 @@ local FIXED_POINT_ONE = 256
 
 local RING_MODEL_RADIUS = 49.4
 local FLOOR_BAND_WIDTH_SCALE = 0.9
-local RING_HEIGHT = 0.5
+local SAVE_POINT_EFFECT_SCALE = 1.5
 
 local ring_colors_by_name = {}
 
@@ -98,7 +98,13 @@ local function floor_ring_color_is_ready(color)
     return true
 end
 
-local function start_floor_ring(color, x, y, z, radius)
+local function set_ring_scale(ring, radius)
+    local drawn_radius = RING_MODEL_RADIUS * FLOOR_BAND_WIDTH_SCALE * SAVE_POINT_EFFECT_SCALE
+    local scale = radius / drawn_radius
+    enemy_effects.set_effect_scale(ring.instance, scale, ring.height, scale)
+end
+
+local function start_floor_ring(color, x, y, z, radius, height)
     if not floor_ring_color_is_ready(color) then
         return nil
     end
@@ -106,12 +112,11 @@ local function start_floor_ring(color, x, y, z, radius)
     if instance == 0 then
         return nil
     end
-    local drawn_radius = RING_MODEL_RADIUS * FLOOR_BAND_WIDTH_SCALE
-    local scale = radius / drawn_radius
-    enemy_effects.set_effect_scale(instance, scale, RING_HEIGHT, scale)
     local ring = {}
     ring.instance = instance
     ring.slot_handle = enemy_effects.effect_slot_handle(instance)
+    ring.height = height
+    set_ring_scale(ring, radius)
     return ring
 end
 
@@ -126,6 +131,13 @@ local function move_floor_ring(ring, x, y, z)
     enemy_effects.set_effect_position(ring.instance, x, y, z)
 end
 
+local function set_floor_ring_radius(ring, radius)
+    if not floor_ring_is_alive(ring) then
+        return
+    end
+    set_ring_scale(ring, radius)
+end
+
 local function stop_floor_ring(ring)
     enemy_effects.stop_effect(ring.instance, ring.slot_handle)
 end
@@ -135,5 +147,6 @@ return {
     start_floor_ring = start_floor_ring,
     floor_ring_is_alive = floor_ring_is_alive,
     move_floor_ring = move_floor_ring,
+    set_floor_ring_radius = set_floor_ring_radius,
     stop_floor_ring = stop_floor_ring,
 }

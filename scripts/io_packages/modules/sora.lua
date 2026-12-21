@@ -12,6 +12,9 @@ local STATS_MP = 0x44
 local LOWEST_HP = 1
 local LOW_32_BITS = 0xFFFFFFFF
 
+local FIRST_RUMBLE_PATTERN = 0
+local LAST_RUMBLE_PATTERN = 6
+
 local FLINCH_ATTACK_ID = 21810
 local NORMAL_CLASH = 0x10006
 local NORMAL_CLASH_MOTION = 0x6E
@@ -132,8 +135,17 @@ local function flinch_sora()
     return true
 end
 
+local function rumble_pad(pattern)
+    if pattern < FIRST_RUMBLE_PATTERN or pattern > LAST_RUMBLE_PATTERN then
+        return false
+    end
+    native.call_function(fnc_pad_rumble, pattern)
+    return true
+end
+
 return {
     sora_actor = sora_actor,
+    rumble_pad = rumble_pad,
     hurt_sora = hurt_sora,
     drain_sora_mp = drain_sora_mp,
     drain_sora_mp_gauge = drain_sora_mp_gauge,
