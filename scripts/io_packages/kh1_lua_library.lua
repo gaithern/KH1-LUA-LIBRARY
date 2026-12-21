@@ -900,6 +900,7 @@ return {
     is_enemy = kh1_actors.is_enemy,
     is_party_member = kh1_actors.is_party_member,
     character_id_of = kh1_actors.character_id_of,
+    placement_record_of = kh1_actors.placement_record_of,
     encounter_group_of = kh1_actors.encounter_group_of,
     wave_of = kh1_actors.wave_of,
     actor_position = kh1_actors.actor_position,

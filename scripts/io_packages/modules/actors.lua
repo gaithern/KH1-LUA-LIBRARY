@@ -327,6 +327,7 @@ return {
     is_enemy = is_enemy,
     is_party_member = is_party_member,
     character_id_of = character_id_of,
+    placement_record_of = placement_record_of,
     encounter_group_of = encounter_group_of,
     wave_of = wave_of,
     actor_position = actor_position,
