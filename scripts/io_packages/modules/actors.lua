@@ -36,6 +36,8 @@ local STOPPED_MOTION_SPEED = 0.0
 local RECORD_WAVE = 0x48
 local RECORD_CHARACTER_ID = 0x4C
 local RECORD_ENCOUNTER_GROUP = 0x58
+local RECORD_NAME = 0x68
+local RECORD_NAME_LENGTH = 16
 
 local STATS_HP = 0x3C
 local STATS_MAX_HP = 0x40
@@ -229,6 +231,22 @@ local function wave_of(actor)
     return ReadShort(record + RECORD_WAVE, true)
 end
 
+local function placement_name_of(actor)
+    local record = placement_record_of(actor)
+    if record == 0 then
+        return nil
+    end
+    local characters = {}
+    for index = 0, RECORD_NAME_LENGTH - 1 do
+        local byte = ReadByte(record + RECORD_NAME + index, true)
+        if byte == 0 then
+            break
+        end
+        characters[#characters + 1] = string.char(byte)
+    end
+    return table.concat(characters)
+end
+
 local function actor_position(actor)
     local x = ReadFloat(actor + ACTOR_POSITION, true)
     local y = ReadFloat(actor + ACTOR_POSITION + 4, true)
@@ -330,6 +348,7 @@ return {
     placement_record_of = placement_record_of,
     encounter_group_of = encounter_group_of,
     wave_of = wave_of,
+    placement_name_of = placement_name_of,
     actor_position = actor_position,
     distance_between = distance_between,
     actor_is_on_ground = actor_is_on_ground,

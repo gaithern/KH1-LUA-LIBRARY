@@ -903,6 +903,7 @@ return {
     placement_record_of = kh1_actors.placement_record_of,
     encounter_group_of = kh1_actors.encounter_group_of,
     wave_of = kh1_actors.wave_of,
+    placement_name_of = kh1_actors.placement_name_of,
     actor_position = kh1_actors.actor_position,
     distance_between = kh1_actors.distance_between,
     actor_is_on_ground = kh1_actors.actor_is_on_ground,
