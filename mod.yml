@@ -54,6 +54,10 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/creature_data.lua
+- name: scripts/io_packages/modules/enemy_stats.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/enemy_stats.lua
 - name: scripts/io_packages/modules/level_up_prompt.lua
   method: copy
   source:

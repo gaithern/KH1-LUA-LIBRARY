@@ -24,6 +24,7 @@ local kh1_level_up_prompt = require("modules.level_up_prompt")
 local kh1_show_skipped_rewards = require("modules.show_skipped_rewards")
 local kh1_skip_summon_animations = require("modules.skip_summon_animations")
 local kh1_one_time_drops = require("modules.one_time_drops")
+local kh1_enemy_stats = require("modules.enemy_stats")
 
 local GetKHSCII = kh1_khscii.GetKHSCII
 
@@ -117,6 +118,11 @@ end
 local function get_room()
     -- Get current room
     return ReadByte(room)
+end
+
+local function get_set_number()
+    -- Get which version of the current room is loaded
+    return ReadByte(g_SetNumber)
 end
 
 local function get_gummi_select()
@@ -750,6 +756,7 @@ return {
     merge_tables = merge_tables,
     get_world = get_world,
     get_room = get_room,
+    get_set_number = get_set_number,
     get_gummi_select = get_gummi_select,
     get_animation_speed = get_animation_speed,
     get_current_animation = get_current_animation,
@@ -820,5 +827,6 @@ return {
     set_show_skipped_rewards = kh1_show_skipped_rewards.set_show_skipped_rewards,
     set_skip_summon_animations = kh1_skip_summon_animations.set_skip_summon_animations,
     set_one_time_drops = kh1_one_time_drops.set_one_time_drops,
-    update_one_time_drops = kh1_one_time_drops.update_one_time_drops
+    update_one_time_drops = kh1_one_time_drops.update_one_time_drops,
+    set_enemy_stats_handler = kh1_enemy_stats.set_enemy_stats_handler
 }
