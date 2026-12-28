@@ -17,6 +17,9 @@ local BD_NAME_PATTERN = "^%l%l_%d%d%d%d%.bd$"
 local MAX_PAGES = 32
 local RESISTANCES_OFFSET = 0x28
 local RESISTANCE_COUNT = 16
+local PLACEMENT_RECORD_OFFSET = 0x130
+local CHARACTER_ID_OFFSET = 0x4C
+local EMPTY_BUCKET = -1
 
 local INTEGER_FIELDS = {
     hp = 0x00,
@@ -97,7 +100,24 @@ local function write_stats(page_address, stats)
     end
 end
 
-local function choose_page(page_address)
+local function read_character_id(actor)
+    local handle = ReadInt(actor + PLACEMENT_RECORD_OFFSET, true) & 0x7FFFFFFF
+    if handle == 0 then
+        return nil
+    end
+    local bucket = handle >> 25
+    local offset = handle & 0x1FFFFFF
+    local bucket_address = ReadLong(resource_handle_bucket_table + bucket * 8)
+    if bucket_address == 0 or bucket_address == EMPTY_BUCKET then
+        return nil
+    end
+    local record = bucket_address + offset
+    local low_byte = ReadByte(record + CHARACTER_ID_OFFSET, true)
+    local high_byte = ReadByte(record + CHARACTER_ID_OFFSET + 1, true)
+    return low_byte + high_byte * 256
+end
+
+local function choose_page(actor, page_address)
     if stats_handler == nil then
         return page_address
     end
@@ -111,7 +131,7 @@ local function choose_page(page_address)
     local function read_page(page_number)
         return read_stats(first_page_address + page_number * PAGE_SIZE)
     end
-    local new_stats = stats_handler(bd_name, page, read_page)
+    local new_stats = stats_handler(bd_name, page, read_page, read_character_id(actor))
     if new_stats == nil then
         return page_address
     end
@@ -121,7 +141,7 @@ local function choose_page(page_address)
 end
 
 local function apply_page(actor, page)
-    local ok, result = pcall(choose_page, cffi.tonumber(page))
+    local ok, result = pcall(choose_page, cffi.tonumber(actor), cffi.tonumber(page))
     if not ok then
         log("stats handler error: " .. tostring(result))
         return original_apply_page(actor, page)
