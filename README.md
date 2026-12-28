@@ -69,6 +69,19 @@ Everything that runs game code is Lua, using [cffi-lua](https://github.com/q66/c
 ## Currently shipped features for modders using this project
 All functions below are available on the table returned by `require("kh1_lua_library")`.
 
+### Name tables
+Named ids, so scripts don't need bare numbers. Each file returns a plain table.
+
+| File | Example | Value |
+| :--- | :------ | :---- |
+| `modules.world_ids` | `WORLDS.TRAVERSE_TOWN` | World id, as returned by `get_world`. |
+| `modules.room_ids` | `ROOMS.TRAVERSE_TOWN.SECOND_DISTRICT` | Room number in that world, as returned by `get_room`. Rooms sharing a name are numbered (`SHIP_HOLD_1`), and rooms with no known name are `ROOM_` and their number. |
+| `modules.enemy_files` | `ENEMIES.DARKBALL` | Name of the enemy's AI script (`"ex_2280.bd"`), as passed to the `set_enemy_stats_handler` handler. Recolours share one script. |
+
+```lua
+local WORLDS = require("modules.world_ids")
+```
+
 ### Helpers
 | Function | Arguments | Returns | Description |
 | :------- | :-------- | :------ | :---------- |
