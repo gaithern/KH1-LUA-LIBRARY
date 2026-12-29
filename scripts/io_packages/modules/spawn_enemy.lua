@@ -4,6 +4,8 @@ local cffi = require("cffi")
 local native = require("helpers.native")
 local call_redirect = require("helpers.call_redirect")
 local creature_data = require("modules.creature_data")
+local handle_windows = require("modules.handle_windows")
+local resource_handles = require("helpers.resource_handles")
 
 cffi.cdef[[
     typedef uint64_t (*SpawnEnemyReverseBlob)(uint64_t blob, uint64_t second, uint64_t third, uint64_t fourth);
@@ -461,6 +463,9 @@ local function handle_bucket_base(index)
 end
 
 local function handle_buckets_full()
+    if handle_windows.windows_are_added() then
+        return false
+    end
     if not resource_handle_bucket_table then
         return false
     end
@@ -471,18 +476,6 @@ local function handle_buckets_full()
         end
     end
     return claimed >= HANDLE_BUCKET_COUNT - HANDLE_BUCKET_HEADROOM
-end
-
-local function resolve_handle(handle)
-    if handle == 0 then
-        return 0
-    end
-    handle = handle & 0x7FFFFFFF
-    local bucket_base = handle_bucket_base(handle >> 25)
-    if bucket_base == nil then
-        return 0
-    end
-    return bucket_base | (handle & 0x1FFFFFF)
 end
 
 local function make_handle(address)
@@ -500,7 +493,7 @@ local function rows_used_by_live_entities()
         local occupied = (ReadInt(entity + ENTITY_FLAGS_OFFSET) & 1) ~= 0
         if occupied then
             for _, offset in ipairs(ENTITY_BLOB_HANDLE_OFFSETS) do
-                local address = resolve_handle(ReadInt(entity + offset) & 0xFFFFFFFF)
+                local address = resource_handles.resolve(ReadInt(entity + offset) & 0xFFFFFFFF)
                 if address ~= 0 then
                     local row = row_containing(address)
                     if row ~= nil then

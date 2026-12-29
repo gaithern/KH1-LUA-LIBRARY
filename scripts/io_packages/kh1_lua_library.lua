@@ -24,6 +24,11 @@ local kh1_level_up_prompt = require("modules.level_up_prompt")
 local kh1_show_skipped_rewards = require("modules.show_skipped_rewards")
 local kh1_skip_summon_animations = require("modules.skip_summon_animations")
 local kh1_one_time_drops = require("modules.one_time_drops")
+local kh1_wide_species_slots = require("modules.wide_species_slots")
+local kh1_mesh_queue_guard = require("modules.mesh_queue_guard")
+local kh1_handle_windows = require("modules.handle_windows")
+local kh1_resource_handles = require("helpers.resource_handles")
+local kh1_boss_swaps = require("modules.boss_swaps")
 
 local GetKHSCII = kh1_khscii.GetKHSCII
 
@@ -139,14 +144,8 @@ local function get_stats_page(entity)
     if entity == 0 then
         return 0
     end
-    local handle = ReadLong(entity + 0x6C, true)
-    if handle == 0 then
-        return 0
-    end
-    local bucket_index = (handle & 0x7FFFFFFF) >> 25
-    local offset = handle & 0x1FFFFFF
-    local bucket_base = ReadLong(halfPointersAddress + bucket_index * 8)
-    return bucket_base | offset
+    local handle = ReadInt(entity + 0x6C, true) & 0xFFFFFFFF
+    return kh1_resource_handles.resolve(handle)
 end
 
 local function get_ground_combo_length_limit()
@@ -820,5 +819,10 @@ return {
     set_show_skipped_rewards = kh1_show_skipped_rewards.set_show_skipped_rewards,
     set_skip_summon_animations = kh1_skip_summon_animations.set_skip_summon_animations,
     set_one_time_drops = kh1_one_time_drops.set_one_time_drops,
-    update_one_time_drops = kh1_one_time_drops.update_one_time_drops
+    update_one_time_drops = kh1_one_time_drops.update_one_time_drops,
+    widen_species_slots = kh1_wide_species_slots.widen_species_slots,
+    guard_mesh_queue = kh1_mesh_queue_guard.guard_mesh_queue,
+    add_handle_windows = kh1_handle_windows.add_handle_windows,
+    set_boss_swaps = kh1_boss_swaps.set_boss_swaps,
+    update_boss_swaps = kh1_boss_swaps.update_boss_swaps
 }

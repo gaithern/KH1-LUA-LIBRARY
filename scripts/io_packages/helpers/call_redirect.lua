@@ -5,6 +5,7 @@
 
 local cffi = require("cffi")
 local native = require("helpers.native")
+local memory = require("helpers.memory")
 
 local CALL_OPCODE = 0xE8
 local JUMP_OPCODE = 0xE9
@@ -18,32 +19,14 @@ local function to_address(pointer)
     return cffi.tonumber(cffi.cast("uintptr_t", pointer))
 end
 
-local function to_signed_32(value)
-    if value >= 0x80000000 then
-        return value - 0x100000000
-    end
-    return value
-end
-
-local function to_bytes_32(value)
-    if value < 0 then
-        value = value + 0x100000000
-    end
-    local bytes = {}
-    for i = 0, 3 do
-        bytes[i + 1] = (value >> (8 * i)) & 0xFF
-    end
-    return bytes
-end
-
 local function call_target(call_site)
-    local relative = to_signed_32(ReadInt(call_site + 1))
+    local relative = memory.to_signed_32(ReadInt(call_site + 1))
     return BASE_ADDR + call_site + CALL_LENGTH + relative
 end
 
 local function point_call_at(call_site, destination)
     local relative = destination - (BASE_ADDR + call_site + CALL_LENGTH)
-    WriteArray(call_site + 1, to_bytes_32(relative))
+    memory.write_unsigned_32(call_site + 1, relative)
 end
 
 local function stub_for(call_site)
@@ -106,6 +89,7 @@ end
 
 return {
     call_target = call_target,
+    point_call_at = point_call_at,
     redirect_call = redirect_call,
     restore = restore,
 }

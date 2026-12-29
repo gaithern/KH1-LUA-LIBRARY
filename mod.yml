@@ -30,14 +30,26 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/helpers/call_redirect.lua
+- name: scripts/io_packages/helpers/instructions.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/helpers/instructions.lua
 - name: scripts/io_packages/helpers/khscii.lua
   method: copy
   source:
   - name: scripts/io_packages/helpers/khscii.lua
+- name: scripts/io_packages/helpers/memory.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/helpers/memory.lua
 - name: scripts/io_packages/helpers/native.lua
   method: copy
   source:
   - name: scripts/io_packages/helpers/native.lua
+- name: scripts/io_packages/helpers/resource_handles.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/helpers/resource_handles.lua
 - name: scripts/io_packages/json.lua
   method: copy
   source:
@@ -50,10 +62,30 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/memory_locations.lua
+- name: scripts/io_packages/modules/boss_places.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/boss_places.lua
+- name: scripts/io_packages/modules/boss_records.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/boss_records.lua
+- name: scripts/io_packages/modules/boss_replacements.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/boss_replacements.lua
+- name: scripts/io_packages/modules/boss_swaps.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/boss_swaps.lua
 - name: scripts/io_packages/modules/creature_data.lua
   method: copy
   source:
   - name: scripts/io_packages/modules/creature_data.lua
+- name: scripts/io_packages/modules/handle_windows.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/handle_windows.lua
 - name: scripts/io_packages/modules/level_up_prompt.lua
   method: copy
   source:
@@ -98,6 +130,10 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/menus/windows.lua
+- name: scripts/io_packages/modules/mesh_queue_guard.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/mesh_queue_guard.lua
 - name: scripts/io_packages/modules/one_time_drops.lua
   method: copy
   source:
@@ -130,6 +166,14 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/text_boxes/notify_window.lua
+- name: scripts/io_packages/modules/unflinching.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/unflinching.lua
+- name: scripts/io_packages/modules/wide_species_slots.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/wide_species_slots.lua
 - name: scripts/kh1_one_time_drops_driver.lua
   method: copy
   source:
