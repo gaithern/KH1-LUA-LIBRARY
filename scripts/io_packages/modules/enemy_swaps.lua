@@ -13,19 +13,29 @@ cffi.cdef[[
 ]]
 
 local RECORD_SIZE = 0x78
+local RECORD_ID = 0x00
+local RECORD_POSITION = 0x1C
 local RECORD_MODEL_NAME = 0x60
 local RECORD_MOTION_NAME = 0x64
 local RECORD_OBJECT_TYPE = 0x54
 local OBJECT_TYPE_ENEMY = 5
 local NAME_SPACE = 0x20
 local MODEL_NAME_PATTERN = "^(.*)%.mdls$"
-local MOTION_NAME_PATTERN = "%.mset$"
+local ORDINARY_MOTION_NAME_PATTERN = "^xa_%a%a_%d%d%d%d%.mset$"
+local NAMES_KEY = "enemy_swap_names"
+local MOST_NAMES = 256
+local SCENE_ACTOR_KIND = 2
+local BATTLESHIP = "xa_ex_2270"
+local LOWEST_ORDINARY_START = 1000.0
+local DECK_SIDE = 300.0
+local DECK_HEIGHT = -200.0
+local DECK_MIDDLE = 0.0
 local SMALLEST_SLOT_SIZE = 0x400000
 
 local swaps_by_world = {}
 local installed = false
-local current_room = nil
-local new_names_by_address = {}
+local names_block = 0
+local name_addresses = {}
 
 local function log(message)
     native.log_debug("[enemy_swaps] " .. message)
@@ -34,11 +44,6 @@ end
 local function swaps_in_this_room()
     local world = tostring(ReadInt(g_WorldNumber))
     local area = tostring(ReadInt(g_AreaNumber))
-    local room = world .. "-" .. area
-    if room ~= current_room then
-        current_room = room
-        new_names_by_address = {}
-    end
     local swaps_in_world = swaps_by_world[world]
     if swaps_in_world == nil then
         return nil
@@ -67,36 +72,101 @@ local function write_name(address, name)
         bytes[position] = string.byte(name, position) or 0
     end
     WriteArray(address, bytes, true)
-    new_names_by_address[address] = name
 end
 
-local function is_already_swapped(address)
-    return new_names_by_address[address] ~= nil and new_names_by_address[address] == read_name(address)
+local function search_or_add_name(name)
+    for index = 0, MOST_NAMES - 1 do
+        local address = names_block + index * NAME_SPACE
+        local name_here = read_name(address)
+        if name_here == "" then
+            write_name(address, name)
+            return address
+        end
+        if name_here == name then
+            return address
+        end
+    end
+    return nil
+end
+
+local function find_or_add_name(name)
+    if name_addresses[name] == nil then
+        name_addresses[name] = search_or_add_name(name)
+    end
+    return name_addresses[name]
+end
+
+local function is_already_swapped(model_address)
+    return model_address >= names_block and model_address < names_block + MOST_NAMES * NAME_SPACE
 end
 
 local function name_address(record, offset)
     return resource_handles.resolve(memory.read_unsigned_32(record + offset, true))
 end
 
-local function find_name_changes(swaps)
-    local new_names = {}
+local function plays_in_a_scene(record)
+    local record_id = memory.read_unsigned_32(record + RECORD_ID, true)
+    return record_id >> 16 == SCENE_ACTOR_KIND
+end
+
+local function find_swap_for_record(record, swaps)
+    if plays_in_a_scene(record) then
+        return nil
+    end
+    local model_address = name_address(record, RECORD_MODEL_NAME)
+    if is_already_swapped(model_address) then
+        return nil
+    end
+    local motions = read_name(name_address(record, RECORD_MOTION_NAME))
+    if string.match(motions, ORDINARY_MOTION_NAME_PATTERN) == nil then
+        return nil
+    end
+    local model = string.match(read_name(model_address), MODEL_NAME_PATTERN)
+    if model == nil then
+        return nil
+    end
+    return swaps[model], model
+end
+
+local function start_on_the_deck(record)
+    local start_x = ReadFloat(record + RECORD_POSITION, true)
+    local start_y = ReadFloat(record + RECORD_POSITION + 4, true)
+    if start_y < LOWEST_ORDINARY_START then
+        return
+    end
+    local deck_x = DECK_SIDE
+    if start_x < 0 then
+        deck_x = -DECK_SIDE
+    end
+    WriteFloat(record + RECORD_POSITION, deck_x, true)
+    WriteFloat(record + RECORD_POSITION + 4, DECK_HEIGHT, true)
+    WriteFloat(record + RECORD_POSITION + 8, DECK_MIDDLE, true)
+end
+
+local function swap_record(record, old_model, swap)
+    local model_address = find_or_add_name(swap.model .. ".mdls")
+    local motion_address = find_or_add_name(swap.motions .. ".mset")
+    if model_address == nil or motion_address == nil then
+        log("there is no space for more names")
+        return
+    end
+    WriteInt(record + RECORD_MODEL_NAME, resource_handles.mint(model_address), true)
+    WriteInt(record + RECORD_MOTION_NAME, resource_handles.mint(motion_address), true)
+    if old_model == BATTLESHIP then
+        start_on_the_deck(record)
+    end
+end
+
+local function swap_all_records(swaps)
     local record_count = ReadInt(placementTableCount)
     local first_record = ReadLong(placementTablePtr)
     for index = 0, record_count - 1 do
         local record = first_record + index * RECORD_SIZE
-        local model_address = name_address(record, RECORD_MODEL_NAME)
-        local motion_address = name_address(record, RECORD_MOTION_NAME)
-        local model = string.match(read_name(model_address), MODEL_NAME_PATTERN)
-        local has_motions = string.match(read_name(motion_address), MOTION_NAME_PATTERN) ~= nil
-        if model ~= nil and has_motions and not is_already_swapped(model_address) then
-            local swap = swaps[model]
-            if swap ~= nil then
-                new_names[model_address] = swap.model .. ".mdls"
-                new_names[motion_address] = swap.motions .. ".mset"
-            end
+        local swap, old_model = find_swap_for_record(record, swaps)
+        if swap ~= nil then
+            swap_record(record, old_model, swap)
         end
     end
-    return new_names
 end
 
 local function room_gets_aquatanks(swaps)
@@ -144,9 +214,7 @@ local function swap_enemies()
         log("the original enemies appear: the species slots are too small")
         return
     end
-    for address, new_name in pairs(find_name_changes(swaps)) do
-        write_name(address, new_name)
-    end
+    swap_all_records(swaps)
     add_spare_screwdivers(swaps)
 end
 
@@ -161,6 +229,11 @@ end
 local function install()
     if fnc_ev_start_room_script_call == nil then
         log("unknown game version")
+        return false
+    end
+    names_block = native.persistent_block(NAMES_KEY, MOST_NAMES * NAME_SPACE)
+    if names_block == 0 then
+        log("there is no memory for the names")
         return false
     end
     local sees_room_loads = call_redirect.redirect_call(

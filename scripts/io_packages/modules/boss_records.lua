@@ -254,9 +254,6 @@ local function add_replacement_records(room, place, replacement_name)
     if known_replacement ~= nil and known_replacement.model ~= nil then
         model = known_replacement.model
     end
-    if known_replacement ~= nil and known_replacement.needs_open_middle and place.open_middle == nil then
-        return nil, "the room is too small for " .. model
-    end
     local original_index = find_record_index(room.first_record, room.record_count, place.record_id)
     if original_index == nil then
         return nil, "the room has no record of the original boss"

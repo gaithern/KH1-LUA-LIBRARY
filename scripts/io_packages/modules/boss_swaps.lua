@@ -160,6 +160,7 @@ local function new_fight(place, replacement_name, records)
         frames_far_away = 0,
         saved_bodies = {},
         held_heights = {},
+        arena_center = nil,
         last_hp = nil,
         scene_is_running = false,
         frames_since_defeat = 0,
@@ -515,7 +516,7 @@ end
 
 local function find_new_center()
     local record = fight.replacement_record
-    if fight.known_replacement.needs_open_middle then
+    if fight.known_replacement.needs_open_middle and fight.place.open_middle ~= nil then
         return {
             x = fight.place.open_middle.x,
             y = read_floor_height(record),
@@ -552,34 +553,32 @@ local function find_body(body_number)
 end
 
 local function write_places_around_the_middle(original)
-    local new_center = find_new_center()
     for body_number, record in ipairs(fight.replacement_records) do
         local body = find_body(body_number)
         write_position(record, {
-            x = move_coordinate(body.start_point.x, "x", body, new_center),
-            y = move_coordinate(body.start_point.y, "y", body, new_center),
-            z = move_coordinate(body.start_point.z, "z", body, new_center),
+            x = move_coordinate(body.start_point.x, "x", body, fight.arena_center),
+            y = move_coordinate(body.start_point.y, "y", body, fight.arena_center),
+            z = move_coordinate(body.start_point.z, "z", body, fight.arena_center),
         })
         WriteFloat(record + RECORD_YAW, ReadFloat(original + ENTITY_YAW), true)
     end
 end
 
 local function write_place_of_replacement(original)
+    write_same_place_for_all_bodies(original)
+    fight.arena_center = find_new_center()
     if fight.known_replacement.needs_open_middle then
         write_places_around_the_middle(original)
-        return
     end
-    write_same_place_for_all_bodies(original)
 end
 
 local function list_arena_changes(body)
     local changes = {}
-    local new_center = find_new_center()
     for _, point in ipairs(body.arena_points or {}) do
         table.insert(changes, {
             offset = point.offset,
             old_bits = to_float_bits(point.value),
-            new_bits = to_float_bits(move_arena_point(point, body, new_center)),
+            new_bits = to_float_bits(move_arena_point(point, body, fight.arena_center)),
         })
     end
     return changes
