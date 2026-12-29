@@ -6,6 +6,28 @@ return {
         linked_id = 0,
         sends_message = false,
     },
+    xa_ex_1030_traverse_town = {
+        model = "xa_ex_1030",
+        record_flags = 0xC22,
+        record_radius = 300.0,
+        placement_mode = 0,
+        linked_id = 0,
+        sends_message = false,
+        number_changes = {
+            { offset = 0x120632, value = 0, new_value = 1 },
+        },
+    },
+    xa_ex_1030_cup = {
+        model = "xa_ex_1030",
+        record_flags = 0xC22,
+        record_radius = 300.0,
+        placement_mode = 0,
+        linked_id = 0,
+        sends_message = false,
+        number_changes = {
+            { offset = 0x12061A, value = 1, new_value = 0 },
+        },
+    },
     xa_ex_1040 = {
         record_flags = 0xC23,
         record_radius = 250.0,
@@ -13,12 +35,57 @@ return {
         linked_id = 0,
         sends_message = false,
     },
+    xa_ex_1040_cup = {
+        model = "xa_ex_1040",
+        record_flags = 0xC23,
+        record_radius = 250.0,
+        placement_mode = 0,
+        linked_id = 0,
+        sends_message = false,
+        number_changes = {
+            { offset = 0xD3008, value = 1, new_value = 0 },
+        },
+    },
+    xa_ex_1040_hades_cup = {
+        model = "xa_ex_1040",
+        record_flags = 0xC23,
+        record_radius = 250.0,
+        placement_mode = 0,
+        linked_id = 0,
+        sends_message = false,
+        number_changes = {
+            { offset = 0xD303A, value = 0, new_value = 1 },
+            { offset = 0xD3070, value = 0, new_value = 1 },
+        },
+    },
     xa_ex_1150 = {
         record_flags = 0xC23,
         record_radius = 300.0,
         placement_mode = 0,
         linked_id = 0,
         sends_message = false,
+    },
+    xa_ex_1150_story = {
+        model = "xa_ex_1150",
+        record_flags = 0xC23,
+        record_radius = 300.0,
+        placement_mode = 0,
+        linked_id = 0,
+        sends_message = false,
+        number_changes = {
+            { offset = 0x12E8B4, value = 1, new_value = 0 },
+        },
+    },
+    xa_ex_1150_cup = {
+        model = "xa_ex_1150",
+        record_flags = 0xC23,
+        record_radius = 300.0,
+        placement_mode = 0,
+        linked_id = 0,
+        sends_message = false,
+        number_changes = {
+            { offset = 0x12E8A6, value = 0, new_value = 1 },
+        },
     },
     xa_he_3020 = {
         record_flags = 0xE34,
@@ -90,6 +157,7 @@ return {
         sends_message = false,
     },
     xa_ex_1160 = {
+        character_id = 0x213,
         record_flags = 0xC27,
         record_radius = 100.0,
         placement_mode = 0,
@@ -103,6 +171,7 @@ return {
         },
     },
     xa_ex_1580 = {
+        character_id = 0x214,
         record_flags = 0xC27,
         record_radius = 100.0,
         placement_mode = 0,

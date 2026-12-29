@@ -245,11 +245,15 @@ local function add_helpers(room, original_record, records, known_replacement, re
     return true
 end
 
-local function add_replacement_records(room, place, model)
+local function add_replacement_records(room, place, replacement_name)
     if room.fight_count >= MOST_FIGHTS_IN_A_ROOM then
         return nil, "the room has too many boss fights"
     end
-    local known_replacement = BOSS_REPLACEMENTS[model]
+    local known_replacement = BOSS_REPLACEMENTS[replacement_name]
+    local model = replacement_name
+    if known_replacement ~= nil and known_replacement.model ~= nil then
+        model = known_replacement.model
+    end
     if known_replacement ~= nil and known_replacement.needs_open_middle and place.open_middle == nil then
         return nil, "the room is too small for " .. model
     end

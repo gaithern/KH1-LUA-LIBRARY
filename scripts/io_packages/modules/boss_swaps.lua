@@ -137,24 +137,24 @@ local function swapped_places_in_this_room()
     return place_names
 end
 
-local function find_longest_defeat_frames(model)
-    local known_replacement = BOSS_REPLACEMENTS[model]
+local function find_longest_defeat_frames(replacement_name)
+    local known_replacement = BOSS_REPLACEMENTS[replacement_name]
     if known_replacement ~= nil and known_replacement.sends_message then
         return DEFEAT_FRAMES_WITH_MESSAGE
     end
     return DEFEAT_FRAMES_WITHOUT_MESSAGE
 end
 
-local function new_fight(place, model, records)
+local function new_fight(place, replacement_name, records)
     return {
         stage = "waiting",
         place = place,
-        model = model,
+        replacement_name = replacement_name,
         replacement_records = records,
         replacement_record = records[1],
         replacement_id = memory.read_unsigned_32(records[1] + RECORD_ID, true),
-        known_replacement = BOSS_REPLACEMENTS[model] or {},
-        longest_defeat_frames = find_longest_defeat_frames(model),
+        known_replacement = BOSS_REPLACEMENTS[replacement_name] or {},
+        longest_defeat_frames = find_longest_defeat_frames(replacement_name),
         frames_ready = 0,
         frames_of_fight = 0,
         frames_far_away = 0,
@@ -174,8 +174,8 @@ end
 
 local function prepare_place(room, place_name)
     local place = BOSS_PLACES[place_name]
-    local model = replacements[place_name]
-    local records, problem = boss_records.add_replacement_records(room, place, model)
+    local replacement_name = replacements[place_name]
+    local records, problem = boss_records.add_replacement_records(room, place, replacement_name)
     if records == nil then
         log(place_name .. " keeps its own boss: " .. problem)
         return
@@ -184,8 +184,8 @@ local function prepare_place(room, place_name)
     if place.is_in_a_cup or place.can_be_fought_again then
         fights = side_by_side_fights
     end
-    table.insert(fights, new_fight(place, model, records))
-    log(place_name .. " gets " .. model)
+    table.insert(fights, new_fight(place, replacement_name, records))
+    log(place_name .. " gets " .. replacement_name)
 end
 
 local function prepare_room()
@@ -1246,7 +1246,7 @@ end
 local function wait_for_a_rematch()
     fade_replacement_away()
     end_slow_motion()
-    fight = new_fight(fight.place, fight.model, fight.replacement_records)
+    fight = new_fight(fight.place, fight.replacement_name, fight.replacement_records)
     log("the original left: the next fight gets the replacement again")
 end
 
