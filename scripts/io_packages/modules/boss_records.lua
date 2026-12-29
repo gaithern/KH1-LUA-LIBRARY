@@ -3,7 +3,7 @@
 local native = require("helpers.native")
 local memory = require("helpers.memory")
 local resource_handles = require("helpers.resource_handles")
-local wide_species_slots = require("modules.wide_species_slots")
+local wide_species_slots = require("modules.raised_limits.wide_species_slots")
 local BOSS_REPLACEMENTS = require("modules.boss_replacements")
 
 local RECORD_SIZE = 0x78
@@ -27,7 +27,6 @@ local FIRST_SLOT_TO_USE = 24
 local FIRST_SLOT_OF_EVENT_FILES = 52
 local LONGEST_NAME = 32
 local MODEL_NAME_PATTERN = "%.mdls$"
-local RECORD_BLOCK_KEY = "boss_swap_records_and_model_names"
 local MOST_RECORDS = 512
 local NAME_SPACE = 0x20
 local NAMES_FOR_EACH_MODEL = 2
@@ -36,7 +35,8 @@ local MOST_FIGHTS_IN_A_ROOM = 4
 local MOST_REPLACEMENT_BODIES = 3
 local NAME_SPACE_FOR_EACH_FIGHT = NAME_SPACE * NAMES_FOR_EACH_MODEL * MOST_MODELS_IN_A_FIGHT
 local TABLE_START = NAME_SPACE_FOR_EACH_FIGHT * MOST_FIGHTS_IN_A_ROOM
-local MOST_NEW_RECORDS = MOST_FIGHTS_IN_A_ROOM * MOST_REPLACEMENT_BODIES
+local MOST_SPARE_SCREWDIVERS = 18
+local MOST_NEW_RECORDS = MOST_FIGHTS_IN_A_ROOM * MOST_REPLACEMENT_BODIES + MOST_SPARE_SCREWDIVERS
 local RECORD_BLOCK_SIZE = TABLE_START + (MOST_RECORDS + MOST_NEW_RECORDS) * RECORD_SIZE
 
 local function find_record_index(first_record, record_count, record_id)
@@ -154,12 +154,12 @@ local function choose_slots(first_record, record_count, original_record)
     return first_slot
 end
 
-local function copy_records_of_the_room()
+local function copy_records_of_the_room(block_key)
     local record_count = ReadInt(placementTableCount)
     if record_count > MOST_RECORDS then
         return nil, "the room has too many records"
     end
-    local block = native.persistent_block(RECORD_BLOCK_KEY, RECORD_BLOCK_SIZE)
+    local block = native.persistent_block(block_key, RECORD_BLOCK_SIZE)
     if block == 0 then
         return nil, "there is no memory for the records"
     end
@@ -280,7 +280,9 @@ local function use_records(room)
 end
 
 return {
+    MOST_SPARE_SCREWDIVERS = MOST_SPARE_SCREWDIVERS,
     copy_records_of_the_room = copy_records_of_the_room,
+    add_model_record = add_model_record,
     add_replacement_records = add_replacement_records,
     use_records = use_records,
 }

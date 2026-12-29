@@ -7,7 +7,7 @@ local call_redirect = require("helpers.call_redirect")
 local resource_handles = require("helpers.resource_handles")
 local boss_records = require("modules.boss_records")
 local unflinching = require("modules.unflinching")
-local wide_species_slots = require("modules.wide_species_slots")
+local wide_species_slots = require("modules.raised_limits.wide_species_slots")
 local BOSS_PLACES = require("modules.boss_places")
 local BOSS_REPLACEMENTS = require("modules.boss_replacements")
 
@@ -22,6 +22,7 @@ local RECORD_LOADED_MODEL = 0x08
 local RECORD_POSITION = 0x1C
 local RECORD_YAW = 0x28
 local SMALLEST_SLOT_SIZE = 0x400000
+local RECORD_BLOCK_KEY = "boss_swap_records_and_model_names"
 
 local ENTITY_COUNT = 96
 local ENTITY_SIZE = 0x4B0
@@ -200,7 +201,7 @@ local function prepare_room()
         log("the original bosses fight: the species slots are too small")
         return
     end
-    local room, problem = boss_records.copy_records_of_the_room()
+    local room, problem = boss_records.copy_records_of_the_room(RECORD_BLOCK_KEY)
     if room == nil then
         log("the original bosses fight: " .. problem)
         return

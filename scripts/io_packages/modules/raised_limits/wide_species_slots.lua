@@ -5,18 +5,13 @@ local native = require("helpers.native")
 local call_redirect = require("helpers.call_redirect")
 local instructions = require("helpers.instructions")
 local memory = require("helpers.memory")
+local sizes = require("modules.raised_limits.sizes")
 
 cffi.cdef[[
     typedef void (*WideSpeciesSlotsLoadRoomSpecies)(uint64_t step);
 ]]
 
 local SLOT_COUNT = 64
-local GAME_SLOTS = { size = 0x40000, shift = 18 }
-local WIDE_SLOTS = {
-    { size = 0x800000, shift = 23 },
-    { size = 0x400000, shift = 22 },
-    { size = 0x200000, shift = 21 },
-}
 local HANDLE_WINDOW_SIZE = 0x2000000
 local LONGEST_REACH = 0x7FFFFFFF
 local SOUND_OFFSET_IN_MODEL_HEADER = 0x1C
@@ -47,6 +42,20 @@ local KH2_IMPORT_DLL_RUNS = 1
 
 local function log(message)
     native.log_debug("[wide_species_slots] " .. message)
+end
+
+local function slots_of_size(size)
+    local shift = 0
+    while 1 << shift < size do
+        shift = shift + 1
+    end
+    return { size = size, shift = shift }
+end
+
+local GAME_SLOTS = slots_of_size(sizes.species_slot_size.game)
+local WIDE_SLOTS = { slots_of_size(sizes.species_slot_size.raised) }
+for _, size in ipairs(sizes.species_slot_size.raised_when_memory_is_short) do
+    table.insert(WIDE_SLOTS, slots_of_size(size))
 end
 
 local function code_uses(area_address, slots)

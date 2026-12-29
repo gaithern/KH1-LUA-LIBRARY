@@ -3,9 +3,11 @@
 local native = require("helpers.native")
 local memory = require("helpers.memory")
 local call_redirect = require("helpers.call_redirect")
+local sizes = require("modules.raised_limits.sizes")
 
 local BLOCK_KEY = "extra_handle_windows"
-local WINDOW_TABLE_SIZE = 64 * 8
+local EXTRA_WINDOWS = sizes.handle_windows.raised - sizes.handle_windows.game
+local WINDOW_TABLE_SIZE = EXTRA_WINDOWS * 8
 local TAKE_CODE_OFFSET = WINDOW_TABLE_SIZE
 local CHOOSE_CODE_OFFSET = WINDOW_TABLE_SIZE + 0x40
 local BLOCK_SIZE = WINDOW_TABLE_SIZE + 0x80
@@ -74,7 +76,7 @@ end
 
 local function write_take_code(code_address, extra_table)
     local load_table_address = { 0x4C, 0x8D, 0x15 }
-    local start_with_window_63 = { 0xB8, 0x3F, 0x00, 0x00, 0x00 }
+    local start_with_last_window = { 0xB8, EXTRA_WINDOWS - 1, 0x00, 0x00, 0x00 }
     local read_window = { 0x49, 0x8B, 0x14, 0xC2 }
     local compare_with_unused = { 0x48, 0x83, 0xFA, 0xFF }
     local go_to_store_if_equal = { 0x74, 0x0A }
@@ -89,7 +91,7 @@ local function write_take_code(code_address, extra_table)
     local code = {}
     append_bytes(code, load_table_address)
     append_distance(code, code_address, extra_table)
-    append_bytes(code, start_with_window_63)
+    append_bytes(code, start_with_last_window)
     append_bytes(code, read_window)
     append_bytes(code, compare_with_unused)
     append_bytes(code, go_to_store_if_equal)

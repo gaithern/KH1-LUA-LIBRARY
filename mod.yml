@@ -82,10 +82,10 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/creature_data.lua
-- name: scripts/io_packages/modules/handle_windows.lua
+- name: scripts/io_packages/modules/enemy_swaps.lua
   method: copy
   source:
-  - name: scripts/io_packages/modules/handle_windows.lua
+  - name: scripts/io_packages/modules/enemy_swaps.lua
 - name: scripts/io_packages/modules/level_up_prompt.lua
   method: copy
   source:
@@ -130,10 +130,6 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/menus/windows.lua
-- name: scripts/io_packages/modules/mesh_queue_guard.lua
-  method: copy
-  source:
-  - name: scripts/io_packages/modules/mesh_queue_guard.lua
 - name: scripts/io_packages/modules/one_time_drops.lua
   method: copy
   source:
@@ -142,6 +138,34 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/prize_popup.lua
+- name: scripts/io_packages/modules/raised_limits.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/raised_limits.lua
+- name: scripts/io_packages/modules/raised_limits/character_limit.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/raised_limits/character_limit.lua
+- name: scripts/io_packages/modules/raised_limits/drawing_memory.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/raised_limits/drawing_memory.lua
+- name: scripts/io_packages/modules/raised_limits/handle_windows.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/raised_limits/handle_windows.lua
+- name: scripts/io_packages/modules/raised_limits/mesh_limit.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/raised_limits/mesh_limit.lua
+- name: scripts/io_packages/modules/raised_limits/sizes.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/raised_limits/sizes.lua
+- name: scripts/io_packages/modules/raised_limits/wide_species_slots.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/raised_limits/wide_species_slots.lua
 - name: scripts/io_packages/modules/show_skipped_rewards.lua
   method: copy
   source:
@@ -150,6 +174,10 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/skip_summon_animations.lua
+- name: scripts/io_packages/modules/spare_screwdivers.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/spare_screwdivers.lua
 - name: scripts/io_packages/modules/spawn_enemy.lua
   method: copy
   source:
@@ -170,10 +198,6 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/unflinching.lua
-- name: scripts/io_packages/modules/wide_species_slots.lua
-  method: copy
-  source:
-  - name: scripts/io_packages/modules/wide_species_slots.lua
 - name: scripts/kh1_one_time_drops_driver.lua
   method: copy
   source:

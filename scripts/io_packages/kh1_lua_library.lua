@@ -24,11 +24,10 @@ local kh1_level_up_prompt = require("modules.level_up_prompt")
 local kh1_show_skipped_rewards = require("modules.show_skipped_rewards")
 local kh1_skip_summon_animations = require("modules.skip_summon_animations")
 local kh1_one_time_drops = require("modules.one_time_drops")
-local kh1_wide_species_slots = require("modules.wide_species_slots")
-local kh1_mesh_queue_guard = require("modules.mesh_queue_guard")
-local kh1_handle_windows = require("modules.handle_windows")
+local kh1_raised_limits = require("modules.raised_limits")
 local kh1_resource_handles = require("helpers.resource_handles")
 local kh1_boss_swaps = require("modules.boss_swaps")
+local kh1_enemy_swaps = require("modules.enemy_swaps")
 
 local GetKHSCII = kh1_khscii.GetKHSCII
 
@@ -820,9 +819,8 @@ return {
     set_skip_summon_animations = kh1_skip_summon_animations.set_skip_summon_animations,
     set_one_time_drops = kh1_one_time_drops.set_one_time_drops,
     update_one_time_drops = kh1_one_time_drops.update_one_time_drops,
-    widen_species_slots = kh1_wide_species_slots.widen_species_slots,
-    guard_mesh_queue = kh1_mesh_queue_guard.guard_mesh_queue,
-    add_handle_windows = kh1_handle_windows.add_handle_windows,
+    raise_limits = kh1_raised_limits.raise_limits,
+    set_enemy_swaps = kh1_enemy_swaps.set_enemy_swaps,
     set_boss_swaps = kh1_boss_swaps.set_boss_swaps,
     update_boss_swaps = kh1_boss_swaps.update_boss_swaps
 }

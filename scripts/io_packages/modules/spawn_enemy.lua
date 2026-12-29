@@ -4,7 +4,7 @@ local cffi = require("cffi")
 local native = require("helpers.native")
 local call_redirect = require("helpers.call_redirect")
 local creature_data = require("modules.creature_data")
-local handle_windows = require("modules.handle_windows")
+local handle_windows = require("modules.raised_limits.handle_windows")
 local resource_handles = require("helpers.resource_handles")
 
 cffi.cdef[[
