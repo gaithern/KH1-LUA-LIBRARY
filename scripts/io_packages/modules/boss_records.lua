@@ -13,6 +13,7 @@ local RECORD_LOADED_MODEL = 0x08
 local RECORD_RADIUS = 0x18
 local RECORD_CHARACTER_ID = 0x4C
 local RECORD_LINKED_ID = 0x4E
+local RECORD_TYPE = 0x54
 local RECORD_FIRST_SLOT = 0x55
 local RECORD_SLOT_COUNT = 0x56
 local RECORD_PLACEMENT_MODE = 0x5A
@@ -196,6 +197,12 @@ local function add_other_bodies(room, records, known_replacement)
         WriteInt(record + RECORD_ID, memory.read_unsigned_32(main_record + RECORD_ID, true) + body_number, true)
         write_short(record + RECORD_LINKED_ID, body.linked_id)
         WriteByte(record + RECORD_PLACEMENT_MODE, body.placement_mode, true)
+        if body.record_type ~= nil then
+            WriteByte(record + RECORD_TYPE, body.record_type, true)
+        end
+        if body.record_flags ~= nil then
+            WriteInt(record + RECORD_FLAGS, body.record_flags | RECORD_FLAG_BUILT_BY_SCRIPT, true)
+        end
         room.record_count = room.record_count + 1
         table.insert(records, record)
     end

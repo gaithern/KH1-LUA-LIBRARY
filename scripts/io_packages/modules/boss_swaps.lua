@@ -395,9 +395,19 @@ local function find_stats_with_hp(entity)
     return stats
 end
 
-local function count_bodies_with_hp()
+local function count_bodies_without_helpers()
     local helpers = fight.known_replacement.helpers or {}
     return #fight.replacement_records - #helpers
+end
+
+local function count_bodies_with_hp()
+    local count = count_bodies_without_helpers()
+    for _, body in ipairs(fight.known_replacement.other_bodies or {}) do
+        if body.has_no_hp then
+            count = count - 1
+        end
+    end
+    return count
 end
 
 local function list_stats_of_replacement()
@@ -495,6 +505,7 @@ local function write_same_place_for_all_bodies(original)
         end
         y = ReadFloat(sora + ENTITY_POSITION + 4, true)
     end
+    y = y + (fight.known_replacement.starts_below_floor or 0)
     for _, record in ipairs(fight.replacement_records) do
         write_position(record, { x = x, y = y, z = z })
         WriteFloat(record + RECORD_YAW, ReadFloat(original + ENTITY_YAW), true)
@@ -635,7 +646,7 @@ local function list_changes_of_all_models()
         return nil
     end
     for helper_number, helper in ipairs(fight.known_replacement.helpers or {}) do
-        local record = fight.replacement_records[count_bodies_with_hp() + helper_number]
+        local record = fight.replacement_records[count_bodies_without_helpers() + helper_number]
         local changes = list_changes_in_memory(record, helper)
         if changes == nil then
             return nil
@@ -1013,14 +1024,13 @@ local STAGES = {
     fight_is_over = keep_original_asleep,
 }
 
-local function is_message_of_a_fighter(message_id, message_number)
-    if message_number == CUP_MESSAGE_NUMBER then
-        return true
+local function list_has(list, wanted)
+    for _, value in ipairs(list or {}) do
+        if value == wanted then
+            return true
+        end
     end
-    if OTHER_FIGHT_MESSAGE_IDS[message_id] and message_number ~= 0 then
-        return true
-    end
-    return message_id == DEFEAT_MESSAGE_ID and DEFEAT_MESSAGE_NUMBERS[message_number] == true
+    return false
 end
 
 local function list_running_fights()
@@ -1034,6 +1044,28 @@ local function list_running_fights()
         end
     end
     return running_fights
+end
+
+local function is_own_message_of_a_replacement(message_id)
+    for _, running_fight in ipairs(list_running_fights()) do
+        if list_has(running_fight.known_replacement.own_message_ids, message_id) then
+            return true
+        end
+    end
+    return false
+end
+
+local function is_message_of_a_fighter(message_id, message_number)
+    if is_own_message_of_a_replacement(message_id) then
+        return true
+    end
+    if message_number == CUP_MESSAGE_NUMBER then
+        return true
+    end
+    if OTHER_FIGHT_MESSAGE_IDS[message_id] and message_number ~= 0 then
+        return true
+    end
+    return message_id == DEFEAT_MESSAGE_ID and DEFEAT_MESSAGE_NUMBERS[message_number] == true
 end
 
 local function remember_defeat_message(running_fights)
@@ -1085,15 +1117,6 @@ local function before_the_room_loads(bank_id)
         log("could not prepare the room: " .. tostring(problem))
     end
     native.call_function(fnc_release_se_banks_by_id, bank_id)
-end
-
-local function list_has(list, wanted)
-    for _, value in ipairs(list or {}) do
-        if value == wanted then
-            return true
-        end
-    end
-    return false
 end
 
 local function find_fight_of_replacement(victim)
