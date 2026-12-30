@@ -34,6 +34,7 @@ local ENTITY_FADE_ALPHA = 0x60
 local ENTITY_FADE_SPEED = 0x64
 local ENTITY_SCALE = 0x40
 local ENTITY_MOTION = 0x164
+local ENTITY_MOTION_TIME = 0x16C
 local HIT_RECORD_BODY_PART = 0x20
 local ENTITY_STATS = 0x6C
 local ENTITY_MOVE_STATE = 0x70
@@ -950,6 +951,13 @@ local function send_to_room(message_id, message_number)
     log("the room gets message " .. message_id .. ", " .. message_number)
 end
 
+local function move_motion_of_original_forward()
+    local motion_time = fight.place.motion_time_the_room_waits_for
+    if motion_time ~= nil then
+        WriteFloat(find_original() + ENTITY_MOTION_TIME, motion_time)
+    end
+end
+
 local function count_original_as_beaten()
     for _, entity in ipairs(find_bodies_of_original()) do
         local state = memory.read_unsigned_32(entity + ENTITY_STATE)
@@ -1012,6 +1020,7 @@ local function send_message_when_replacement_is_gone()
         return
     end
     fight.stage = "waiting_for_scene"
+    move_motion_of_original_forward()
     send_to_room(place.message_id, place.message_number)
 end
 

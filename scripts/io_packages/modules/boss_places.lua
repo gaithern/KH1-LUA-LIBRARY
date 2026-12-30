@@ -100,6 +100,7 @@ return {
         other_body_ids = {},
         message_id = 102,
         message_number = 2,
+        motion_time_the_room_waits_for = 18.0,
         only_main_body_wakes = false,
         starts_beside_sora = false,
     },
