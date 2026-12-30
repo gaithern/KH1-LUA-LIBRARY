@@ -28,6 +28,7 @@ local kh1_raised_limits = require("modules.raised_limits")
 local kh1_resource_handles = require("helpers.resource_handles")
 local kh1_boss_swaps = require("modules.boss_swaps")
 local kh1_enemy_swaps = require("modules.enemy_swaps")
+local kh1_enemy_stats = require("modules.enemy_stats")
 
 local GetKHSCII = kh1_khscii.GetKHSCII
 
@@ -121,6 +122,11 @@ end
 local function get_room()
     -- Get current room
     return ReadByte(room)
+end
+
+local function get_set_number()
+    -- Get which version of the current room is loaded
+    return ReadByte(g_SetNumber)
 end
 
 local function get_gummi_select()
@@ -748,6 +754,7 @@ return {
     merge_tables = merge_tables,
     get_world = get_world,
     get_room = get_room,
+    get_set_number = get_set_number,
     get_gummi_select = get_gummi_select,
     get_animation_speed = get_animation_speed,
     get_current_animation = get_current_animation,
@@ -822,5 +829,6 @@ return {
     raise_limits = kh1_raised_limits.raise_limits,
     set_enemy_swaps = kh1_enemy_swaps.set_enemy_swaps,
     set_boss_swaps = kh1_boss_swaps.set_boss_swaps,
-    update_boss_swaps = kh1_boss_swaps.update_boss_swaps
+    update_boss_swaps = kh1_boss_swaps.update_boss_swaps,
+    set_enemy_stats_handler = kh1_enemy_stats.set_enemy_stats_handler
 }

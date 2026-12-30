@@ -60,7 +60,7 @@ Everything that runs game code is Lua, using [cffi-lua](https://github.com/q66/c
   runs the Lua function. It can be written into a function-pointer table (`modules/show_skipped_rewards.lua` swaps
   two `g_EVSyscallTable` entries this way), passed to the game as a callback (`spawn_enemy`'s file-load callback),
   or targeted by a redirected `call` or tail-call `jmp` (`helpers/call_redirect.lua`, used by `prize_popup`,
-  `spawn_enemy` and `one_time_drops`).
+  `spawn_enemy`, `one_time_drops` and `enemy_stats`).
   Event scripts and LuaBackend's `_OnFrame` run on the same thread, so these callbacks never run at the same time as other Lua.
 - **Memory that outlives a script**: `persistent_block(key, size)` returns the same zeroed block to every script and
   after every F1 reload, for the life of the game process. The 8-byte slot holding its address is a named file
@@ -68,6 +68,20 @@ Everything that runs game code is Lua, using [cffi-lua](https://github.com/q66/c
 
 ## Currently shipped features for modders using this project
 All functions below are available on the table returned by `require("kh1_lua_library")`.
+
+### Name tables
+Named ids, so scripts don't need bare numbers. Each file returns a plain table.
+
+| File | Example | Value |
+| :--- | :------ | :---- |
+| `modules.world_ids` | `WORLDS.TRAVERSE_TOWN` | World id, as returned by `get_world`. |
+| `modules.room_ids` | `ROOMS.TRAVERSE_TOWN.SECOND_DISTRICT` | Room number in that world, as returned by `get_room`. It counts from 0, so it is one less than the number in the room's file name (`tw02.ard` is 1). Rooms sharing a name are numbered (`SHIP_HOLD_1`), and rooms with no known name are `ROOM_` and their number. |
+| `modules.enemy_files` | `ENEMIES.DARKBALL` | Name of the enemy's AI script (`"ex_2280.bd"`), as passed to the `set_enemy_stats_handler` handler. Recolours share one script. |
+| `modules.character_ids` | `CHARACTERS.DARKBALL` | Character id of a regular Heartless, as stored in its room file and passed to the `set_enemy_stats_handler` handler. |
+
+```lua
+local WORLDS = require("modules.world_ids")
+```
 
 ### Helpers
 | Function | Arguments | Returns | Description |
@@ -87,6 +101,7 @@ All functions below are available on the table returned by `require("kh1_lua_lib
 | :------- | :-------- | :------ | :---------- |
 | `get_world` | none | byte | Current world ID. |
 | `get_room` | none | byte | Current room ID. |
+| `get_set_number` | none | byte | Set number of the current room (which version of the room is loaded). |
 | `get_gummi_select` | none | byte | Current gummi menu selection. |
 | `get_animation_speed` | none | float | Sora's current animation speed. |
 | `get_current_animation` | none | byte | Sora's current animation ID. |
@@ -159,6 +174,7 @@ All functions below are available on the table returned by `require("kh1_lua_lib
 | `set_skip_summon_animations` | `turn_on` | boolean | Shortens the summon opener (camera swing, fades and the first three step durations). The entrance itself needs edited `xs_*.dat` event scripts, which the calling mod ships. Returns false if the call sites don't look as expected. |
 | `set_one_time_drops` | `locations` | boolean | Makes enemy drop tables into one-time drops. Each location is `{tables = {{bd_name = "ex_2440.bd", offset = 0x4F8}, ...}, flag_address, flag_bit, item}`: while the save bit `flag_bit` (1-8) at game-relative `flag_address` is clear and no copy is on the ground, a kill that rolls any listed table drops `item` guaranteed (written into an empty item slot of the table for that roll only). Picking it up sets the bit. Calling it again replaces the list. Returns false if the hooks can't be installed. |
 | `update_one_time_drops` | none | none | Sets a location's flag bit once its drop is picked up. The library's `kh1_one_time_drops_driver.lua` script already calls this every frame. |
+| `set_enemy_stats_handler` | `handler` | boolean | Lets a script change an enemy's stats when it loads them. The game calls `handler(bd_name, page, read_page, character_id)` each time an enemy's AI script picks a stat page: `bd_name` is like `"ex_2010.bd"`, `page` is the page number it picked (for an enemy file whose stat pages are not at the start of its script, such as a converted enemy, `bd_name` is nil, `page` is 0 and only page 0, the one it picked, can be read), and `read_page(number)` returns any of its pages as a table (`hp`, `atk_level`, `def_level`, `min_damage_taken`, `max_damage_taken`, `mp_recovery_on_hit`, `knockback_weight`, `exp`, `hit_sound`, `outgoing_damage`, `party_avoid_flags`, `resistances[0-15]`). `character_id` is the id the room file gives that spot, which stays the same when another enemy's model is loaded there (nil if the enemy has no spot). Return a table with only the fields to change, or nil to change nothing. Enemies already in the room keep their stats. `nil` turns it off. Returns false if the hook can't be installed. |
 | `queue_text_box` | `{text, duration, sound, style, x, y, width, height, tail, auto_width}` | boolean | Queues a notification text box on the shared notification window. Only `text` is required. |
 | `close_text_box` | none | boolean | Closes the notification window. |
 | `update_text_boxes` | none | none | Feeds held messages, plays their sounds and repairs the window after an event script load. The library's driver script already calls this every frame; outside consumers shouldn't need to use this. |

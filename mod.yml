@@ -78,6 +78,10 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/boss_swaps.lua
+- name: scripts/io_packages/modules/character_ids.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/character_ids.lua
 - name: scripts/io_packages/modules/creature_data.lua
   method: copy
   source:
@@ -86,6 +90,14 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/enemy_swaps.lua
+- name: scripts/io_packages/modules/enemy_files.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/enemy_files.lua
+- name: scripts/io_packages/modules/enemy_stats.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/enemy_stats.lua
 - name: scripts/io_packages/modules/level_up_prompt.lua
   method: copy
   source:
@@ -166,6 +178,10 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/raised_limits/wide_species_slots.lua
+- name: scripts/io_packages/modules/room_ids.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/room_ids.lua
 - name: scripts/io_packages/modules/show_skipped_rewards.lua
   method: copy
   source:
@@ -198,6 +214,10 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/unflinching.lua
+- name: scripts/io_packages/modules/world_ids.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/world_ids.lua
 - name: scripts/kh1_one_time_drops_driver.lua
   method: copy
   source:
