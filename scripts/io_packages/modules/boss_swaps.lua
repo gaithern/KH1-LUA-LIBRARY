@@ -98,6 +98,7 @@ local OTHER_FIGHT_MESSAGE_IDS = {
     [103] = true,
 }
 local COLISEUM_WORLD_NUMBER = 11
+local NO_ZONE = 0
 local SCENE_BITS_WITHOUT_MINIGAME = 0x7
 local COMMAND_FLAG_NOBODY_TAKES_DAMAGE = 0x2
 local PARTY_FLAGS_AFTER_A_DEFEAT = 0x1000080
@@ -595,8 +596,25 @@ local function list_arena_changes(body)
     return changes
 end
 
+local function list_zone_changes(body)
+    local changes = {}
+    for _, ignored_zone in ipairs(body.zones_to_ignore or {}) do
+        for _, offset in ipairs(ignored_zone.offsets) do
+            table.insert(changes, {
+                offset = offset,
+                old_bits = ignored_zone.zone,
+                new_bits = NO_ZONE,
+            })
+        end
+    end
+    return changes
+end
+
 local function list_constant_changes(body)
     local changes = list_arena_changes(body)
+    for _, change in ipairs(list_zone_changes(body)) do
+        table.insert(changes, change)
+    end
     for _, offset in ipairs(body.coliseum_checks or {}) do
         table.insert(changes, {
             offset = offset,
