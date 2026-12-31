@@ -19,6 +19,7 @@ local RESISTANCES_OFFSET = 0x28
 local RESISTANCE_COUNT = 16
 local PLACEMENT_RECORD_OFFSET = 0x130
 local CHARACTER_ID_OFFSET = 0x4C
+local ENTITY_ID_OFFSET = 0x04
 local EMPTY_BUCKET = -1
 
 local INTEGER_FIELDS = {
@@ -42,6 +43,8 @@ local stats_handler = nil
 local page_buffer = nil
 local original_apply_page = nil
 local installed = false
+local known_enemies = {}
+local replaced_enemies = {}
 
 local function log(message)
     native.log_debug("[enemy_stats] " .. message)
@@ -117,6 +120,18 @@ local function read_character_id(actor)
     return low_byte + high_byte * 256
 end
 
+local function find_enemy(actor)
+    local enemy = known_enemies[actor]
+    if enemy == nil or enemy.entity_id ~= ReadInt(actor + ENTITY_ID_OFFSET, true) then
+        return nil
+    end
+    return enemy
+end
+
+local function set_replaced_enemy(entity_id, enemy)
+    replaced_enemies[entity_id] = enemy
+end
+
 local function choose_page(actor, page_address)
     if stats_handler == nil then
         return page_address
@@ -131,7 +146,15 @@ local function choose_page(actor, page_address)
     local function read_page(page_number)
         return read_stats(first_page_address + page_number * PAGE_SIZE)
     end
-    local new_stats = stats_handler(bd_name, page, read_page, read_character_id(actor))
+    local entity_id = ReadInt(actor + ENTITY_ID_OFFSET, true)
+    local character_id = read_character_id(actor)
+    known_enemies[actor] = {
+        entity_id = entity_id,
+        bd_name = bd_name,
+        level = read_page(page).atk_level,
+        character_id = character_id,
+    }
+    local new_stats = stats_handler(bd_name, page, read_page, character_id, replaced_enemies[entity_id])
     if new_stats == nil then
         return page_address
     end
@@ -179,4 +202,6 @@ end
 
 return {
     set_enemy_stats_handler = set_enemy_stats_handler,
+    find_enemy = find_enemy,
+    set_replaced_enemy = set_replaced_enemy,
 }

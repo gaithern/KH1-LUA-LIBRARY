@@ -6,6 +6,7 @@ local memory = require("helpers.memory")
 local call_redirect = require("helpers.call_redirect")
 local resource_handles = require("helpers.resource_handles")
 local boss_records = require("modules.boss_records")
+local enemy_stats = require("modules.enemy_stats")
 local unflinching = require("modules.unflinching")
 local wide_species_slots = require("modules.raised_limits.wide_species_slots")
 local BOSS_PLACES = require("modules.boss_places")
@@ -60,25 +61,14 @@ local FADE_SPEED = -1 / 20
 
 local STATS_HP = 0x3C
 local STATS_MAX_HP = 0x40
-local STATS_TO_COPY = {
-    STATS_HP,
-    STATS_MAX_HP,
-    0x4C,
-    0x50,
-    0x68,
-    0xC0,
-    0xE0,
-}
-
-local FIRST_LIMB_HP = 5
-local LAST_LIMB_HP = 8
 
 local FRAMES_BEFORE_THE_FIGHT = 5
-local FRAMES_BEFORE_SHARED_STATS = 10
 local FASTEST_HEIGHT_CHANGE = 12
 local DEFEAT_FRAMES_WITHOUT_MESSAGE = 210
 local DEFEAT_FRAMES_WITH_MESSAGE = 900
 local DISTANCE_BESIDE_SORA = 400
+local FRAMES_BETWEEN_COMPANY_COUNTS = 30
+local COUNTS_BEFORE_NEW_COMPANY = 20
 local DEEPEST_FALL = 2000
 local LONGEST_DISTANCE_FROM_SORA = 8000
 local LONGEST_FRAMES_FAR_AWAY = 120
@@ -152,14 +142,16 @@ local function new_fight(place, replacement_name, records)
         stage = "waiting",
         place = place,
         replacement_name = replacement_name,
-        replacement_records = records,
-        replacement_record = records[1],
-        replacement_id = memory.read_unsigned_32(records[1] + RECORD_ID, true),
+        records = records,
+        replacement_records = records.bodies,
+        replacement_record = records.bodies[1],
+        replacement_id = memory.read_unsigned_32(records.bodies[1] + RECORD_ID, true),
         known_replacement = BOSS_REPLACEMENTS[replacement_name] or {},
         longest_defeat_frames = find_longest_defeat_frames(replacement_name),
         frames_ready = 0,
         frames_of_fight = 0,
         frames_far_away = 0,
+        counts_with_little_company = 0,
         saved_bodies = {},
         held_heights = {},
         arena_center = nil,
@@ -171,7 +163,6 @@ local function new_fight(place, replacement_name, records)
         frames_without_scene = 0,
         message_was_caught = false,
         slow_motion_was_seen = false,
-        stats_are_copied = false,
     }
 end
 
@@ -271,6 +262,34 @@ local function find_bodies_of_replacement()
     return bodies
 end
 
+local function find_company()
+    local company = {}
+    if #fight.records.company == 0 then
+        return company
+    end
+    local first_id = memory.read_unsigned_32(fight.records.company[1] + RECORD_ID, true)
+    local last_id = first_id + #fight.records.company - 1
+    for index = 0, ENTITY_COUNT - 1 do
+        local entity = entityPoolBase + index * ENTITY_SIZE
+        local entity_id = memory.read_unsigned_32(entity + ENTITY_ID)
+        if entity_id >= first_id and entity_id <= last_id then
+            local state = memory.read_unsigned_32(entity + ENTITY_STATE)
+            if state & STATE_MASK == STATE_IS_ALIVE then
+                table.insert(company, entity)
+            end
+        end
+    end
+    return company
+end
+
+local function find_replacement_and_company()
+    local entities = find_bodies_of_replacement()
+    for _, member in ipairs(find_company()) do
+        table.insert(entities, member)
+    end
+    return entities
+end
+
 local function scene_runs()
     local scene_bits = ReadInt(inCutscene)
     if fight.place.is_in_a_cup or fight.place.can_be_fought_again then
@@ -367,7 +386,7 @@ local function wake_original(only_main_body)
 end
 
 local function fade_replacement_away()
-    for _, entity in ipairs(find_bodies_of_replacement()) do
+    for _, entity in ipairs(find_replacement_and_company()) do
         local flags = memory.read_unsigned_32(entity + ENTITY_FLAGS)
         memory.write_unsigned_32(entity + ENTITY_FLAGS, flags | FLAG_REMOVED_AFTER_FADE | FLAG_AWAKE)
         WriteFloat(entity + ENTITY_FADE_ALPHA, 1.0)
@@ -375,102 +394,24 @@ local function fade_replacement_away()
     end
 end
 
-local function read_stats_of_original(original)
-    local stats = resource_handles.resolve(memory.read_unsigned_32(original + ENTITY_STATS))
-    if stats == 0 or ReadInt(stats + STATS_MAX_HP, true) <= 0 then
-        return nil
-    end
-    local values = {}
-    for _, offset in ipairs(STATS_TO_COPY) do
-        values[offset] = ReadInt(stats + offset, true)
-    end
-    values[STATS_MAX_HP] = values[STATS_MAX_HP] * (fight.place.hp_times or 1)
-    values[STATS_HP] = values[STATS_MAX_HP]
-    return values
-end
-
-local function find_stats_with_hp(entity)
-    local stats = resource_handles.resolve(memory.read_unsigned_32(entity + ENTITY_STATS))
-    if stats == 0 or ReadInt(stats + STATS_MAX_HP, true) <= 0 then
-        return nil
-    end
-    return stats
-end
-
 local function count_bodies_without_helpers()
     local helpers = fight.known_replacement.helpers or {}
     return #fight.replacement_records - #helpers
 end
 
-local function count_bodies_with_hp()
-    local count = count_bodies_without_helpers()
-    for _, body in ipairs(fight.known_replacement.other_bodies or {}) do
-        if body.has_no_hp then
-            count = count - 1
-        end
-    end
-    return count
+local function has_hp(entity)
+    local stats = resource_handles.resolve(memory.read_unsigned_32(entity + ENTITY_STATS))
+    return stats ~= 0 and ReadInt(stats + STATS_MAX_HP, true) > 0
 end
 
-local function list_stats_of_replacement()
-    local all_stats = {}
-    for body_number = 0, count_bodies_with_hp() - 1 do
-        local body = find_entity(fight.replacement_id + body_number)
-        if body == nil then
-            return {}
-        end
-        local stats = find_stats_with_hp(body)
-        if stats == nil then
-            return {}
-        end
-        table.insert(all_stats, stats)
+local function remember_the_replaced_boss(original)
+    local replaced_boss = enemy_stats.find_enemy(BASE_ADDR + original)
+    for _, record in ipairs(fight.records.bodies) do
+        enemy_stats.set_replaced_enemy(memory.read_unsigned_32(record + RECORD_ID, true), replaced_boss)
     end
-    return all_stats
-end
-
-local function scale_number(address, new_whole, old_whole, absolute)
-    local number = ReadInt(address, absolute)
-    WriteInt(address, number * new_whole // old_whole, absolute)
-end
-
-local function scale_hp_of_limbs(new_max_hp, old_max_hp)
-    for limb = FIRST_LIMB_HP, LAST_LIMB_HP do
-        scale_number(g_dwRoomScriptVars + limb * 4, new_max_hp, old_max_hp, false)
+    for _, record in ipairs(fight.records.company) do
+        enemy_stats.set_replaced_enemy(memory.read_unsigned_32(record + RECORD_ID, true), replaced_boss)
     end
-end
-
-local function write_original_stats(stats)
-    for offset, value in pairs(fight.original_stats) do
-        if offset ~= STATS_HP then
-            WriteInt(stats + offset, value, true)
-        end
-    end
-end
-
-local function give_stats_to_replacement()
-    local all_stats = list_stats_of_replacement()
-    if #all_stats < count_bodies_with_hp() then
-        return
-    end
-    if #all_stats > 1 and fight.frames_of_fight < FRAMES_BEFORE_SHARED_STATS then
-        return
-    end
-    local new_max_hp = fight.original_stats[STATS_MAX_HP]
-    local old_max_hp = ReadInt(all_stats[1] + STATS_MAX_HP, true)
-    local shares_hp = fight.known_replacement.shares_hp_with_limbs
-    for _, stats in ipairs(all_stats) do
-        if shares_hp then
-            scale_number(stats + STATS_HP, new_max_hp, ReadInt(stats + STATS_MAX_HP, true), true)
-        else
-            WriteInt(stats + STATS_HP, new_max_hp, true)
-        end
-        write_original_stats(stats)
-    end
-    if shares_hp then
-        scale_hp_of_limbs(new_max_hp, old_max_hp)
-    end
-    fight.stats_are_copied = true
-    log("the replacement has the stats of the original, HP " .. new_max_hp)
 end
 
 local function set_actor_size(actor, size)
@@ -623,6 +564,13 @@ local function list_constant_changes(body)
             new_bits = ReadInt(g_WorldNumber),
         })
     end
+    for _, offset in ipairs(body.set_number_checks or {}) do
+        table.insert(changes, {
+            offset = offset,
+            old_bits = 0,
+            new_bits = ReadInt(g_SetNumber),
+        })
+    end
     for _, change in ipairs(body.number_changes or {}) do
         table.insert(changes, {
             offset = change.offset,
@@ -701,6 +649,63 @@ local function build_replacement()
     return true
 end
 
+local function list_company_records(field_name)
+    local records = {}
+    local company = fight.known_replacement.company or { members = {} }
+    for member_number, record in ipairs(fight.records.company) do
+        if company.members[member_number][field_name] then
+            table.insert(records, record)
+        end
+    end
+    return records
+end
+
+local function call_company_member(record, replacement)
+    write_position(record, {
+        x = ReadFloat(replacement + ENTITY_POSITION),
+        y = ReadFloat(replacement + ENTITY_POSITION + 4),
+        z = ReadFloat(replacement + ENTITY_POSITION + 8),
+    })
+    WriteFloat(record + RECORD_YAW, ReadFloat(replacement + ENTITY_YAW), true)
+    local member_id = memory.read_unsigned_32(record + RECORD_ID, true)
+    native.call_function(fnc_spawn_world_gimmick_entity, member_id)
+end
+
+local function call_first_company()
+    local replacement = find_replacement()
+    if replacement == nil then
+        return
+    end
+    for _, record in ipairs(list_company_records("comes_at_the_start")) do
+        call_company_member(record, replacement)
+    end
+end
+
+local function call_missing_company(replacement)
+    if fight.frames_of_fight % FRAMES_BETWEEN_COMPANY_COUNTS ~= 0 then
+        return
+    end
+    local later_records = list_company_records("comes_later")
+    if #later_records == 0 then
+        return
+    end
+    if #find_company() >= fight.known_replacement.company.smallest_group then
+        fight.counts_with_little_company = 0
+        return
+    end
+    fight.counts_with_little_company = fight.counts_with_little_company + 1
+    if fight.counts_with_little_company < COUNTS_BEFORE_NEW_COMPANY then
+        return
+    end
+    fight.counts_with_little_company = 0
+    for _, record in ipairs(later_records) do
+        if find_entity(memory.read_unsigned_32(record + RECORD_ID, true)) == nil then
+            call_company_member(record, replacement)
+            return
+        end
+    end
+end
+
 local function wait_for_the_fight()
     local original = find_original()
     if original == nil or scene_runs() or not is_ready_to_fight(original) then
@@ -711,8 +716,7 @@ local function wait_for_the_fight()
     if fight.frames_ready < FRAMES_BEFORE_THE_FIGHT then
         return
     end
-    local original_stats = read_stats_of_original(original)
-    if original_stats == nil then
+    if not has_hp(original) then
         return
     end
     write_place_of_replacement(original)
@@ -721,12 +725,13 @@ local function wait_for_the_fight()
         log("the script of the replacement is not as expected: the original boss fights")
         return
     end
+    remember_the_replaced_boss(original)
     if not build_replacement() then
         fight = nil
         log("the replacement could not be built: the original boss fights")
         return
     end
-    fight.original_stats = original_stats
+    call_first_company()
     keep_original_asleep()
     fight.stage = "fighting"
     log("the replacement fights")
@@ -738,7 +743,7 @@ local function show_original_in_scene()
     end
     fight.scene_is_running = true
     fight.hidden_bodies = {}
-    for _, body in ipairs(find_bodies_of_replacement()) do
+    for _, body in ipairs(find_replacement_and_company()) do
         fight.hidden_bodies[body] = save_body(body)
         put_to_sleep(body)
     end
@@ -748,7 +753,7 @@ end
 
 local function go_on_after_scene()
     fight.scene_is_running = false
-    for _, body in ipairs(find_bodies_of_replacement()) do
+    for _, body in ipairs(find_replacement_and_company()) do
         if fight.hidden_bodies[body] ~= nil then
             wake_up(body, fight.hidden_bodies[body])
         end
@@ -872,10 +877,6 @@ local function go_on_with_the_fight()
     hold_replacement_level_with_sora()
     set_size_of_replacement(replacement)
     fight.frames_of_fight = fight.frames_of_fight + 1
-    if not fight.stats_are_copied then
-        give_stats_to_replacement()
-        return
-    end
     fight.last_hp = read_hp(replacement)
     if memory.read_unsigned_32(replacement + ENTITY_STATE) & STATE_IS_DEFEATED ~= 0 then
         fight.stage = "beaten"
@@ -883,6 +884,7 @@ local function go_on_with_the_fight()
         return
     end
     bring_back_when_lost(replacement)
+    call_missing_company(replacement)
 end
 
 local function give_the_scene_its_boss()
@@ -1295,7 +1297,7 @@ end
 local function wait_for_a_rematch()
     fade_replacement_away()
     end_slow_motion()
-    fight = new_fight(fight.place, fight.replacement_name, fight.replacement_records)
+    fight = new_fight(fight.place, fight.replacement_name, fight.records)
     log("the original left: the next fight gets the replacement again")
 end
 

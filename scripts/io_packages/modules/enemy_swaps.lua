@@ -6,7 +6,8 @@ local memory = require("helpers.memory")
 local call_redirect = require("helpers.call_redirect")
 local resource_handles = require("helpers.resource_handles")
 local wide_species_slots = require("modules.raised_limits.wide_species_slots")
-local spare_screwdivers = require("modules.spare_screwdivers")
+local boss_records = require("modules.boss_records")
+local spare_enemies = require("modules.spare_enemies")
 
 cffi.cdef[[
     typedef void (*EnemySwapsStartRoomScript)(uint64_t room_script);
@@ -109,8 +110,12 @@ local function plays_in_a_scene(record)
     return record_id >> 16 == SCENE_ACTOR_KIND
 end
 
+local function belongs_to_a_boss_fight(record)
+    return boss_records.belongs_to_a_boss_fight(memory.read_unsigned_32(record + RECORD_ID, true))
+end
+
 local function find_swap_for_record(record, swaps)
-    if plays_in_a_scene(record) then
+    if plays_in_a_scene(record) or belongs_to_a_boss_fight(record) then
         return nil
     end
     local model_address = name_address(record, RECORD_MODEL_NAME)
@@ -169,16 +174,16 @@ local function swap_all_records(swaps)
     end
 end
 
-local function room_gets_aquatanks(swaps)
+local function room_gets(model, swaps)
     for _, swap in pairs(swaps) do
-        if swap.model == spare_screwdivers.AQUATANK then
+        if swap.model == model then
             return true
         end
     end
     return false
 end
 
-local function find_aquatank_record_indexes()
+local function find_record_indexes(wanted_model)
     local record_indexes = {}
     local record_count = ReadInt(placementTableCount)
     local first_record = ReadLong(placementTablePtr)
@@ -187,25 +192,30 @@ local function find_aquatank_record_indexes()
         local file_name = read_name(name_address(record, RECORD_MODEL_NAME))
         local model = string.match(file_name, MODEL_NAME_PATTERN)
         local is_enemy = ReadByte(record + RECORD_OBJECT_TYPE, true) == OBJECT_TYPE_ENEMY
-        if is_enemy and model == spare_screwdivers.AQUATANK then
+        if is_enemy and model == wanted_model and not belongs_to_a_boss_fight(record) then
             table.insert(record_indexes, index)
         end
     end
     return record_indexes
 end
 
-local function add_spare_screwdivers(swaps)
-    if not room_gets_aquatanks(swaps) then
-        return
+local function add_spare_enemies(swaps)
+    local record_indexes_by_owner = {}
+    for _, owner in ipairs(spare_enemies.OWNERS) do
+        if room_gets(owner, swaps) then
+            local record_indexes = find_record_indexes(owner)
+            if #record_indexes > 0 then
+                record_indexes_by_owner[owner] = record_indexes
+            end
+        end
     end
-    local aquatank_record_indexes = find_aquatank_record_indexes()
-    if #aquatank_record_indexes > 0 then
-        spare_screwdivers.add_spares_for(aquatank_record_indexes)
+    if next(record_indexes_by_owner) ~= nil then
+        spare_enemies.add_spares_for(record_indexes_by_owner)
     end
 end
 
 local function swap_enemies()
-    spare_screwdivers.forget_last_room()
+    spare_enemies.forget_last_room()
     local swaps = swaps_in_this_room()
     if swaps == nil then
         return
@@ -215,7 +225,7 @@ local function swap_enemies()
         return
     end
     swap_all_records(swaps)
-    add_spare_screwdivers(swaps)
+    add_spare_enemies(swaps)
 end
 
 local function before_the_room_loads(room_script)
@@ -246,8 +256,8 @@ local function install()
         log("something else changed the room loading code")
         return false
     end
-    if not spare_screwdivers.install() then
-        log("the Aquatanks come without Screwdivers")
+    if not spare_enemies.install() then
+        log("the Aquatanks come without Screwdivers and the Sheltering Zones without Sea Neons")
     end
     log("installed")
     return true

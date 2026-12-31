@@ -7,15 +7,15 @@ local call_redirect = require("helpers.call_redirect")
 local boss_records = require("modules.boss_records")
 
 cffi.cdef[[
-    typedef uint32_t (*SpareScrewdiversCountEnemies)(uint32_t group);
-    typedef uint32_t (*SpareScrewdiversFindRecord)(uint32_t linked_id);
+    typedef uint32_t (*SpareEnemiesCountEnemies)(uint32_t group);
+    typedef uint32_t (*SpareEnemiesFindRecord)(uint32_t linked_id);
 ]]
 
 local AQUATANK = "xa_ex_2240"
 local SCREWDIVER = "xa_ex_2250"
-local SPARES_IN_A_ROOM = boss_records.MOST_SPARE_SCREWDIVERS
-local LINKED_ID_OF_SPARES = 0x13
-local FIRST_SPARE_ID = 0x30E00
+local SHELTERING_ZONE = "xa_ex_2080"
+local SEA_NEON = "xa_ex_2070"
+local OWNERS = { AQUATANK, SHELTERING_ZONE }
 local RECORD_BLOCK_KEY = "enemy_swap_records_and_model_names"
 
 local RECORD_SIZE = 0x78
@@ -44,41 +44,64 @@ local BUFFERS_KEPT_FREE = 6
 local NO_RECORD = 0xFFFFFFFF
 local MOST_COUNTS_WAITING_FOR_RELEASE = 300
 
-local SPARE_SCREWDIVER = {
-    record_flags = 0x1C22,
-    record_radius = 100.0,
-    placement_mode = 5,
-    linked_id = LINKED_ID_OF_SPARES,
-    character_id = 0x144,
+local SPARES_OF = {
+    [AQUATANK] = {
+        model = SCREWDIVER,
+        model_number = 0,
+        first_id = 0x30E00,
+        count = 18,
+        come_out_of_a_defeated_owner = false,
+        record_values = {
+            record_flags = 0x1C22,
+            record_radius = 100.0,
+            placement_mode = 5,
+            linked_id = 0x13,
+            character_id = 0x144,
+        },
+    },
+    [SHELTERING_ZONE] = {
+        model = SEA_NEON,
+        model_number = 1,
+        first_id = 0x30E40,
+        count = 20,
+        come_out_of_a_defeated_owner = true,
+        record_values = {
+            record_flags = 0x1C22,
+            record_radius = 100.0,
+            placement_mode = 5,
+            linked_id = 0x3,
+            character_id = 0x132,
+        },
+    },
 }
 
 local installed = false
-local group_of_aquatank = {}
+local group_of_owner = {}
+local model_of_owner = {}
 local group_of_spare = {}
 local counts_waiting_for_release = 0
 
 local function log(message)
-    native.log_debug("[spare_screwdivers] " .. message)
+    native.log_debug("[spare_enemies] " .. message)
 end
 
-local function free_the_linked_id(room)
+local function free_the_linked_id(room, linked_id)
     for index = 0, room.record_count - 1 do
         local record = room.first_record + index * RECORD_SIZE
-        if ReadShort(record + RECORD_LINKED_ID, true) == LINKED_ID_OF_SPARES then
+        if ReadShort(record + RECORD_LINKED_ID, true) == linked_id then
             WriteShort(record + RECORD_LINKED_ID, 0, true)
         end
     end
 end
 
-local function add_first_spare(room, aquatank_record)
-    local model_number = 0
+local function add_first_spare(room, owner_record, spares)
     local spare = boss_records.add_model_record(
         room,
-        aquatank_record,
-        SCREWDIVER,
-        SPARE_SCREWDIVER,
-        model_number,
-        FIRST_SPARE_ID
+        owner_record,
+        spares.model,
+        spares.record_values,
+        spares.model_number,
+        spares.first_id
     )
     if spare == nil then
         return nil
@@ -92,72 +115,102 @@ local function add_first_spare(room, aquatank_record)
     return spare
 end
 
-local function add_other_spares(room, first_spare)
-    for spare_number = 1, SPARES_IN_A_ROOM - 1 do
+local function add_other_spares(room, first_spare, spares)
+    for spare_number = 1, spares.count - 1 do
         local spare = first_spare + spare_number * RECORD_SIZE
         native.copy_memory(spare, first_spare, RECORD_SIZE)
-        WriteInt(spare + RECORD_ID, FIRST_SPARE_ID + spare_number, true)
+        WriteInt(spare + RECORD_ID, spares.first_id + spare_number, true)
         room.record_count = room.record_count + 1
     end
 end
 
 local function forget_last_room()
-    group_of_aquatank = {}
+    group_of_owner = {}
+    model_of_owner = {}
     group_of_spare = {}
     counts_waiting_for_release = 0
 end
 
-local function remember_aquatanks(room, aquatank_record_indexes)
-    for _, index in ipairs(aquatank_record_indexes) do
+local function remember_owners(room, owner, record_indexes)
+    for _, index in ipairs(record_indexes) do
         local record = room.first_record + index * RECORD_SIZE
         local record_id = memory.read_unsigned_32(record + RECORD_ID, true)
-        group_of_aquatank[record_id] = ReadByte(record + RECORD_ENCOUNTER_GROUP, true)
+        group_of_owner[record_id] = ReadByte(record + RECORD_ENCOUNTER_GROUP, true)
+        model_of_owner[record_id] = owner
     end
 end
 
-local function add_spares_for(aquatank_record_indexes)
+local function add_spares_of_owner(room, owner, record_indexes)
+    local spares = SPARES_OF[owner]
+    free_the_linked_id(room, spares.record_values.linked_id)
+    local owner_record = room.first_record + record_indexes[1] * RECORD_SIZE
+    local first_spare = add_first_spare(room, owner_record, spares)
+    if first_spare == nil then
+        log(owner .. " comes without " .. spares.model .. ": the room has no free species slots")
+        return
+    end
+    add_other_spares(room, first_spare, spares)
+    remember_owners(room, owner, record_indexes)
+end
+
+local function add_spares_for(record_indexes_by_owner)
     if not installed then
         return
     end
     local room, problem = boss_records.copy_records_of_the_room(RECORD_BLOCK_KEY)
     if room == nil then
-        log("the Aquatanks come without Screwdivers: " .. problem)
+        log("the enemies come without their spares: " .. problem)
         return
     end
-    free_the_linked_id(room)
-    local aquatank_record = room.first_record + aquatank_record_indexes[1] * RECORD_SIZE
-    local first_spare = add_first_spare(room, aquatank_record)
-    if first_spare == nil then
-        log("the Aquatanks come without Screwdivers: the room has no free species slots")
-        return
+    for _, owner in ipairs(OWNERS) do
+        local record_indexes = record_indexes_by_owner[owner]
+        if record_indexes ~= nil then
+            add_spares_of_owner(room, owner, record_indexes)
+        end
     end
-    add_other_spares(room, first_spare)
     boss_records.use_records(room)
-    remember_aquatanks(room, aquatank_record_indexes)
 end
 
 local function is_spare(entity_id)
-    return entity_id >= FIRST_SPARE_ID and entity_id < FIRST_SPARE_ID + SPARES_IN_A_ROOM
+    for _, spares in pairs(SPARES_OF) do
+        if entity_id >= spares.first_id and entity_id < spares.first_id + spares.count then
+            return true
+        end
+    end
+    return false
 end
 
-local function find_living_enemies()
-    local aquatanks = {}
+local function can_still_let_spares_out(owner_id)
+    local owner = model_of_owner[owner_id]
+    if owner == nil then
+        return false
+    end
+    return SPARES_OF[owner].come_out_of_a_defeated_owner
+end
+
+local function find_enemies()
+    local living_owners = {}
+    local dying_owners = {}
     local spares = {}
     for index = 0, ENTITY_COUNT - 1 do
         local entity = entityPoolBase + index * ENTITY_SIZE
         local state = memory.read_unsigned_32(entity + ENTITY_STATE)
         local is_alive = state & STATE_MASK == STATE_IS_ALIVE
         local is_defeated = state & STATE_IS_DEFEATED ~= 0
-        if is_alive and not is_defeated then
+        if is_alive then
             local entity_id = memory.read_unsigned_32(entity + ENTITY_ID)
-            if group_of_aquatank[entity_id] ~= nil then
-                aquatanks[entity_id] = entity
+            if is_defeated then
+                if can_still_let_spares_out(entity_id) then
+                    dying_owners[entity_id] = entity
+                end
+            elseif group_of_owner[entity_id] ~= nil then
+                living_owners[entity_id] = entity
             elseif is_spare(entity_id) then
                 spares[entity_id] = entity
             end
         end
     end
-    return aquatanks, spares
+    return living_owners, dying_owners, spares
 end
 
 local function forget_missing_spares(spares)
@@ -168,13 +221,14 @@ local function forget_missing_spares(spares)
     end
 end
 
-local function has_aquatank_in_group(aquatanks, group)
-    for aquatank_id in pairs(aquatanks) do
-        if group_of_aquatank[aquatank_id] == group then
-            return true
+local function count_owners_of_group(owners, group)
+    local owner_count = 0
+    for owner_id in pairs(owners) do
+        if group_of_owner[owner_id] == group then
+            owner_count = owner_count + 1
         end
     end
-    return false
+    return owner_count
 end
 
 local function give_new_spares_to_group(spares, group)
@@ -206,34 +260,39 @@ local function count_spares_of_group(spares, group)
     return released_count, attached_count
 end
 
-local function count_leftover_spares(spares, group)
+local function count_leftover_spares(spares, group, dying_count)
     local released_count, attached_count = count_spares_of_group(spares, group)
-    if released_count > 0 or attached_count == 0 then
+    local waiting_count = attached_count + dying_count
+    if released_count > 0 or waiting_count == 0 then
         return released_count
     end
     counts_waiting_for_release = counts_waiting_for_release + 1
     if counts_waiting_for_release > MOST_COUNTS_WAITING_FOR_RELEASE then
         return 0
     end
-    return attached_count
+    return waiting_count
 end
 
 local function count_enemies(group)
     local _, result = native.call_function(fnc_count_enemies_in_zone, group)
     local enemy_count = result & 0xFFFFFFFF
-    if next(group_of_aquatank) == nil then
+    if next(group_of_owner) == nil then
         return enemy_count
     end
-    local aquatanks, spares = find_living_enemies()
+    local living_owners, dying_owners, spares = find_enemies()
+    local living_count = count_owners_of_group(living_owners, group)
+    local dying_count = count_owners_of_group(dying_owners, group)
     forget_missing_spares(spares)
-    if has_aquatank_in_group(aquatanks, group) then
+    if living_count + dying_count > 0 then
         give_new_spares_to_group(spares, group)
+    end
+    if living_count > 0 then
         counts_waiting_for_release = 0
     end
     if enemy_count > 0 then
         return enemy_count
     end
-    return count_leftover_spares(spares, group)
+    return count_leftover_spares(spares, group, dying_count)
 end
 
 local function free_script_buffers()
@@ -246,8 +305,17 @@ local function free_script_buffers()
     return free_count
 end
 
+local function calls_a_spare(linked_id)
+    for _, spares in pairs(SPARES_OF) do
+        if linked_id == spares.record_values.linked_id then
+            return true
+        end
+    end
+    return false
+end
+
 local function find_record_to_spawn(linked_id)
-    if linked_id == LINKED_ID_OF_SPARES and free_script_buffers() <= BUFFERS_KEPT_FREE then
+    if calls_a_spare(linked_id) and free_script_buffers() <= BUFFERS_KEPT_FREE then
         return NO_RECORD
     end
     local _, result = native.call_function(fnc_find_existing_gimmick_of_type, linked_id)
@@ -258,7 +326,7 @@ local function install()
     local limits_spares = call_redirect.redirect_call(
         fnc_find_existing_gimmick_of_type_spawn_call,
         fnc_find_existing_gimmick_of_type,
-        "SpareScrewdiversFindRecord",
+        "SpareEnemiesFindRecord",
         find_record_to_spawn
     )
     if not limits_spares then
@@ -268,7 +336,7 @@ local function install()
     local counts_spares = call_redirect.redirect_call(
         fnc_count_enemies_in_zone_script_call,
         fnc_count_enemies_in_zone,
-        "SpareScrewdiversCountEnemies",
+        "SpareEnemiesCountEnemies",
         count_enemies
     )
     if not counts_spares then
@@ -280,7 +348,7 @@ local function install()
 end
 
 return {
-    AQUATANK = AQUATANK,
+    OWNERS = OWNERS,
     add_spares_for = add_spares_for,
     forget_last_room = forget_last_room,
     install = install,

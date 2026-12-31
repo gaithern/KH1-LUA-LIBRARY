@@ -190,10 +190,10 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/modules/skip_summon_animations.lua
-- name: scripts/io_packages/modules/spare_screwdivers.lua
+- name: scripts/io_packages/modules/spare_enemies.lua
   method: copy
   source:
-  - name: scripts/io_packages/modules/spare_screwdivers.lua
+  - name: scripts/io_packages/modules/spare_enemies.lua
 - name: scripts/io_packages/modules/spawn_enemy.lua
   method: copy
   source:

@@ -148,6 +148,24 @@ return {
         placement_mode = 0,
         linked_id = 0,
         sends_message = true,
+        company = {
+            model = "xa_ex_2020",
+            record_flags = 0x1C32,
+            record_radius = 50.0,
+            character_id = 0x12D,
+            members = {
+                { linked_id = 0x1, placement_mode = 1 },
+                { linked_id = 0x1, placement_mode = 1 },
+                { linked_id = 0x1, placement_mode = 1 },
+                { linked_id = 0x1, placement_mode = 1 },
+                { linked_id = 0x1, placement_mode = 1 },
+                { linked_id = 0x1, placement_mode = 1 },
+                { linked_id = 0x1, placement_mode = 1 },
+                { linked_id = 0x1, placement_mode = 1 },
+                { linked_id = 0x1, placement_mode = 1 },
+                { linked_id = 0x1, placement_mode = 1 },
+            },
+        },
     },
     xa_tz_3000 = {
         record_flags = 0xC22,
@@ -633,6 +651,27 @@ return {
         number_changes = {
             { offset = 0x9E60A, value = 0x155405, new_value = 0x5405 },
         },
+        set_number_checks = { 0x9BF96 },
+        company = {
+            model = "xa_ex_2172",
+            motions = "xa_ex_2170",
+            record_flags = 0x1C22,
+            record_radius = 400.0,
+            character_id = 316,
+            smallest_group = 5,
+            members = {
+                { linked_id = 0xA6, placement_mode = 0x11, comes_at_the_start = true },
+                { linked_id = 0xA7, placement_mode = 0x11, comes_at_the_start = true },
+                { linked_id = 0xA8, placement_mode = 0x11, comes_at_the_start = true },
+                { linked_id = 0xA9, placement_mode = 0x11, comes_at_the_start = true },
+                { linked_id = 0xAA, placement_mode = 0x11, comes_at_the_start = true },
+                { linked_id = 0, placement_mode = 1, comes_later = true },
+                { linked_id = 0, placement_mode = 1, comes_later = true },
+                { linked_id = 0, placement_mode = 1, comes_later = true },
+                { linked_id = 0, placement_mode = 1, comes_later = true },
+                { linked_id = 0, placement_mode = 1, comes_later = true },
+            },
+        },
         helpers = {
             {
                 model = "xa_al_3040",
@@ -901,7 +940,6 @@ return {
             { linked_id = 0x5, placement_mode = 0 },
             { linked_id = 0x6, placement_mode = 0 },
         },
-        shares_hp_with_limbs = true,
     },
     xa_tw_3010 = {
         record_flags = 0xC37,
@@ -912,7 +950,6 @@ return {
         other_bodies = {
             { linked_id = 0xA, placement_mode = 0 },
         },
-        shares_hp_with_limbs = true,
     },
     xa_ex_1630 = {
         record_flags = 0x4C23,

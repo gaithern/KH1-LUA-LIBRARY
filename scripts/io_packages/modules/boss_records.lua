@@ -12,10 +12,13 @@ local RECORD_FLAGS = 0x04
 local RECORD_LOADED_MODEL = 0x08
 local RECORD_RADIUS = 0x18
 local RECORD_CHARACTER_ID = 0x4C
+local RECORD_WAVE = 0x48
 local RECORD_LINKED_ID = 0x4E
 local RECORD_TYPE = 0x54
 local RECORD_FIRST_SLOT = 0x55
 local RECORD_SLOT_COUNT = 0x56
+local RECORD_ENCOUNTER_GROUP = 0x58
+local RECORD_COST = 0x59
 local RECORD_PLACEMENT_MODE = 0x5A
 local RECORD_MODEL_NAME = 0x60
 local RECORD_MOTION_NAME = 0x64
@@ -36,8 +39,11 @@ local MOST_FIGHTS_IN_A_ROOM = 4
 local MOST_REPLACEMENT_BODIES = 3
 local NAME_SPACE_FOR_EACH_FIGHT = NAME_SPACE * NAMES_FOR_EACH_MODEL * MOST_MODELS_IN_A_FIGHT
 local TABLE_START = NAME_SPACE_FOR_EACH_FIGHT * MOST_FIGHTS_IN_A_ROOM
-local MOST_SPARE_SCREWDIVERS = 18
-local MOST_NEW_RECORDS = MOST_FIGHTS_IN_A_ROOM * MOST_REPLACEMENT_BODIES + MOST_SPARE_SCREWDIVERS
+local FIRST_COMPANY_NUMBER = 4
+local MOST_COMPANY_MEMBERS = IDS_FOR_EACH_FIGHT - FIRST_COMPANY_NUMBER
+local MOST_SPARE_ENEMIES = 38
+local MOST_RECORDS_OF_A_FIGHT = MOST_REPLACEMENT_BODIES + MOST_COMPANY_MEMBERS
+local MOST_NEW_RECORDS = MOST_FIGHTS_IN_A_ROOM * MOST_RECORDS_OF_A_FIGHT + MOST_SPARE_ENEMIES
 local RECORD_BLOCK_SIZE = TABLE_START + (MOST_RECORDS + MOST_NEW_RECORDS) * RECORD_SIZE
 
 local function find_record_index(first_record, record_count, record_id)
@@ -220,7 +226,11 @@ local function add_model_record(room, original_record, model, known_replacement,
     local model_name_address = names_of_fight + model_number * NAMES_FOR_EACH_MODEL * NAME_SPACE
     local motion_name_address = model_name_address + NAME_SPACE
     write_name(model_name_address, model .. ".mdls")
-    write_name(motion_name_address, model .. ".mset")
+    local motions = model
+    if known_replacement ~= nil and known_replacement.motions ~= nil then
+        motions = known_replacement.motions
+    end
+    write_name(motion_name_address, motions .. ".mset")
 
     local flags = memory.read_unsigned_32(original_record + RECORD_FLAGS, true)
     if known_replacement ~= nil then
@@ -252,6 +262,71 @@ local function add_helpers(room, original_record, records, known_replacement, re
     return true
 end
 
+local function free_linked_ids(room, members)
+    local is_needed = {}
+    for _, member in ipairs(members) do
+        if member.linked_id ~= 0 then
+            is_needed[member.linked_id] = true
+        end
+    end
+    for index = 0, room.record_count - 1 do
+        local record = room.first_record + index * RECORD_SIZE
+        if is_needed[ReadShort(record + RECORD_LINKED_ID, true)] then
+            write_short(record + RECORD_LINKED_ID, 0)
+        end
+    end
+end
+
+local function write_company_member(record, record_id, member)
+    WriteInt(record + RECORD_ID, record_id, true)
+    write_short(record + RECORD_WAVE, 0)
+    write_short(record + RECORD_LINKED_ID, member.linked_id)
+    WriteByte(record + RECORD_ENCOUNTER_GROUP, 0, true)
+    WriteByte(record + RECORD_COST, 0, true)
+    WriteByte(record + RECORD_PLACEMENT_MODE, member.placement_mode, true)
+end
+
+local function add_company(room, original_record, known_replacement, replacement_id)
+    local company = known_replacement.company
+    if company == nil then
+        return {}
+    end
+    local helpers = known_replacement.helpers or {}
+    local model_number = #helpers + 1
+    local first_id = replacement_id + FIRST_COMPANY_NUMBER
+    free_linked_ids(room, company.members)
+    local record_values = {
+        motions = company.motions,
+        record_flags = company.record_flags,
+        record_radius = company.record_radius,
+        character_id = company.character_id,
+        placement_mode = company.members[1].placement_mode,
+        linked_id = company.members[1].linked_id,
+    }
+    local first_record = add_model_record(
+        room,
+        original_record,
+        company.model,
+        record_values,
+        model_number,
+        first_id
+    )
+    if first_record == nil then
+        return {}
+    end
+    local records = {}
+    for member_number, member in ipairs(company.members) do
+        local record = first_record + (member_number - 1) * RECORD_SIZE
+        if member_number > 1 then
+            native.copy_memory(record, first_record, RECORD_SIZE)
+            room.record_count = room.record_count + 1
+        end
+        write_company_member(record, first_id + member_number - 1, member)
+        table.insert(records, record)
+    end
+    return records
+end
+
 local function add_replacement_records(room, place, replacement_name)
     if room.fight_count >= MOST_FIGHTS_IN_A_ROOM then
         return nil, "the room has too many boss fights"
@@ -278,8 +353,17 @@ local function add_replacement_records(room, place, replacement_name)
         room.record_count = record_count_before
         return nil, "the room has no free species slots for the helpers"
     end
+    local company_records = add_company(room, original_record, known_replacement or {}, replacement_id)
     room.fight_count = room.fight_count + 1
-    return records
+    return {
+        bodies = records,
+        company = company_records,
+    }
+end
+
+local function belongs_to_a_boss_fight(record_id)
+    local last_id = FIRST_REPLACEMENT_ID + MOST_FIGHTS_IN_A_ROOM * IDS_FOR_EACH_FIGHT - 1
+    return record_id >= FIRST_REPLACEMENT_ID and record_id <= last_id
 end
 
 local function use_records(room)
@@ -288,9 +372,9 @@ local function use_records(room)
 end
 
 return {
-    MOST_SPARE_SCREWDIVERS = MOST_SPARE_SCREWDIVERS,
     copy_records_of_the_room = copy_records_of_the_room,
     add_model_record = add_model_record,
     add_replacement_records = add_replacement_records,
+    belongs_to_a_boss_fight = belongs_to_a_boss_fight,
     use_records = use_records,
 }
