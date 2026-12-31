@@ -457,8 +457,8 @@ return {
         linked_id = 0,
         sends_message = true,
         other_bodies = {
-            { linked_id = 0x1F5, placement_mode = 0, record_type = 252, record_flags = 0xC34, has_no_hp = true },
-            { linked_id = 0x1F4, placement_mode = 0, record_type = 252, record_flags = 0xC34, has_no_hp = true },
+            { linked_id = 0x1F5, placement_mode = 0, record_type = 252, record_flags = 0xC34 },
+            { linked_id = 0x1F4, placement_mode = 0, record_type = 252, record_flags = 0xC34 },
         },
         arena_center = { x = 0.0, y = 0.0, z = 0.0 },
         arena_points = {
@@ -729,6 +729,7 @@ return {
             { axis = "y", offset = 0x179980, value = -900.0 },
         },
         number_changes = {
+            { offset = 0x178C62, value = 0x700172, new_value = 0x700062 },
             { offset = 0x178DA8, value = 0x700172, new_value = 0x700062 },
             { offset = 0x178DCE, value = 0xE44, new_value = 0x3000800 },
             { offset = 0x1797D8, value = 0xF7290678, new_value = 0x132 },
@@ -739,6 +740,11 @@ return {
             { offset = 0x1797EC, value = 0x2390000, new_value = 0x2070101 },
             { offset = 0x1797F0, value = 0x20202, new_value = 0x150205 },
             { offset = 0x1797F4, value = 0x7000000, new_value = 0xFAA10204 },
+        },
+        cauldron = {
+            body_number = 3,
+            first_eel_number = 2,
+            second_eel_number = 1,
         },
         helpers = {
             {
@@ -756,6 +762,14 @@ return {
                 placement_mode = 0,
                 linked_id = 0xE,
                 character_id = 508,
+            },
+            {
+                model = "xa_ex_2171",
+                record_flags = 0x9C22,
+                record_radius = 0.0,
+                placement_mode = 0,
+                linked_id = 0x11,
+                character_id = 315,
             },
         },
     },
@@ -802,7 +816,7 @@ return {
         sends_message = true,
         starts_below_floor = -130,
         other_bodies = {
-            { linked_id = 0x133, placement_mode = 0, record_type = 252, record_flags = 0xC33, has_no_hp = true },
+            { linked_id = 0x133, placement_mode = 0, record_type = 252, record_flags = 0xC33 },
         },
         arena_center = { x = 0.0, y = 0.0, z = 0.0 },
         arena_scale = { x = 1.0, y = 1.0, z = 0.5 },

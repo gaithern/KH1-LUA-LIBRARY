@@ -62,6 +62,10 @@ assets:
   method: copy
   source:
   - name: scripts/io_packages/memory_locations.lua
+- name: scripts/io_packages/modules/boss_cauldron.lua
+  method: copy
+  source:
+  - name: scripts/io_packages/modules/boss_cauldron.lua
 - name: scripts/io_packages/modules/boss_places.lua
   method: copy
   source:

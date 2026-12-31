@@ -1,5 +1,6 @@
 return {
     darkside_awakening = {
+        boss = "Darkside (Awakening)",
         world = 0,
         area = 4,
         set = 0,
@@ -11,6 +12,7 @@ return {
         starts_beside_sora = true,
     },
     darkside_awakening_second = {
+        boss = "Darkside (Awakening)",
         world = 0,
         area = 4,
         set = 3,
@@ -22,6 +24,7 @@ return {
         starts_beside_sora = true,
     },
     darkside_destiny_islands = {
+        boss = "Darkside (Destiny Islands)",
         world = 1,
         area = 8,
         set = 0,
@@ -33,6 +36,7 @@ return {
         starts_beside_sora = true,
     },
     leon_first_district = {
+        boss = "Leon (Traverse Town)",
         world = 3,
         area = 0,
         set = 3,
@@ -44,6 +48,7 @@ return {
         starts_beside_sora = false,
     },
     guard_armor = {
+        boss = "Guard Armor",
         world = 3,
         area = 2,
         set = 2,
@@ -55,6 +60,7 @@ return {
         starts_beside_sora = false,
     },
     opposite_armor = {
+        boss = "Opposite Armor",
         world = 3,
         area = 1,
         set = 3,
@@ -68,6 +74,7 @@ return {
         starts_beside_sora = false,
     },
     opposite_armor_second = {
+        boss = "Opposite Armor",
         world = 3,
         area = 1,
         set = 4,
@@ -81,6 +88,7 @@ return {
         starts_beside_sora = false,
     },
     trickmaster = {
+        boss = "Trickmaster",
         world = 4,
         area = 1,
         set = 0,
@@ -93,6 +101,7 @@ return {
         open_middle = { x = 0.0, z = 0.0 },
     },
     sabor_tree_house = {
+        boss = "Sabor (Tree House)",
         world = 5,
         area = 0,
         set = 0,
@@ -104,7 +113,8 @@ return {
         only_main_body_wakes = false,
         starts_beside_sora = false,
     },
-    sabor_camp = {
+    sabor_bamboo_thicket = {
+        boss = "Sabor (Bamboo Thicket)",
         world = 5,
         area = 2,
         set = 1,
@@ -116,6 +126,7 @@ return {
         starts_beside_sora = false,
     },
     kurt_zisa = {
+        boss = "Kurt Zisa",
         world = 8,
         area = 0,
         set = 13,
@@ -128,6 +139,7 @@ return {
         open_middle = { x = 0.0, z = 0.0 },
     },
     cave_of_wonders_tiger = {
+        boss = "Cave of Wonders Guardian",
         world = 8,
         area = 1,
         set = 3,
@@ -139,6 +151,7 @@ return {
         starts_beside_sora = true,
     },
     jafar = {
+        boss = "Jafar",
         world = 8,
         area = 16,
         set = 3,
@@ -150,6 +163,7 @@ return {
         starts_beside_sora = true,
     },
     genie_jafar = {
+        boss = "Genie Jafar",
         world = 8,
         area = 17,
         set = 0,
@@ -161,6 +175,7 @@ return {
         starts_beside_sora = true,
     },
     pot_centipede = {
+        boss = "Pot Centipede",
         world = 8,
         area = 19,
         set = 0,
@@ -172,6 +187,7 @@ return {
         starts_beside_sora = true,
     },
     cerberus = {
+        boss = "Cerberus",
         world = 11,
         area = 2,
         set = 1,
@@ -184,6 +200,7 @@ return {
         open_middle = { x = 0.0, z = 0.0 },
     },
     hades = {
+        boss = "Hades (Olympus Coliseum)",
         world = 11,
         area = 6,
         set = 1,
@@ -196,6 +213,7 @@ return {
         open_middle = { x = 0.0, z = 0.0 },
     },
     ice_titan = {
+        boss = "Ice Titan",
         world = 11,
         area = 6,
         set = 5,
@@ -208,6 +226,7 @@ return {
         open_middle = { x = 0.0, z = 0.0 },
     },
     sephiroth = {
+        boss = "Sephiroth",
         world = 11,
         area = 6,
         set = 6,
@@ -220,6 +239,7 @@ return {
         open_middle = { x = 0.0, z = 0.0 },
     },
     parasite_cage_stomach = {
+        boss = "Parasite Cage (Stomach)",
         world = 12,
         area = 2,
         set = 0,
@@ -231,6 +251,7 @@ return {
         starts_beside_sora = true,
     },
     parasite_cage_stomach_second = {
+        boss = "Parasite Cage (Stomach)",
         world = 12,
         area = 2,
         set = 2,
@@ -242,6 +263,7 @@ return {
         starts_beside_sora = true,
     },
     parasite_cage_bowels = {
+        boss = "Parasite Cage (Bowels)",
         world = 12,
         area = 4,
         set = 0,
@@ -253,6 +275,7 @@ return {
         starts_beside_sora = true,
     },
     parasite_cage_bowels_second = {
+        boss = "Parasite Cage (Bowels)",
         world = 12,
         area = 4,
         set = 2,
@@ -264,6 +287,7 @@ return {
         starts_beside_sora = true,
     },
     anti_sora = {
+        boss = "Anti-Sora",
         world = 13,
         area = 6,
         set = 1,
@@ -275,6 +299,7 @@ return {
         starts_beside_sora = false,
     },
     captain_hook = {
+        boss = "Captain Hook",
         world = 13,
         area = 8,
         set = 1,
@@ -286,6 +311,7 @@ return {
         starts_beside_sora = false,
     },
     riku_hollow_bastion = {
+        boss = "Riku",
         world = 15,
         area = 4,
         set = 0,
@@ -297,6 +323,7 @@ return {
         starts_beside_sora = false,
     },
     maleficent = {
+        boss = "Maleficent",
         world = 15,
         area = 11,
         set = 2,
@@ -308,6 +335,7 @@ return {
         starts_beside_sora = true,
     },
     dragon_maleficent = {
+        boss = "Dragon Maleficent",
         world = 15,
         area = 12,
         set = 0,
@@ -319,6 +347,7 @@ return {
         starts_beside_sora = true,
     },
     unknown = {
+        boss = "Unknown",
         world = 15,
         area = 12,
         set = 2,
@@ -331,6 +360,7 @@ return {
         open_middle = { x = 0.0, z = 4500.0 },
     },
     behemoth_hollow_bastion = {
+        boss = "Behemoth",
         world = 15,
         area = 15,
         set = 0,
@@ -343,6 +373,7 @@ return {
         open_middle = { x = 0.0, z = 8700.0 },
     },
     clayton_and_stealth_sneak = {
+        boss = "Clayton",
         world = 5,
         area = 11,
         set = 1,
@@ -356,6 +387,7 @@ return {
         starts_beside_sora = true,
     },
     cloud = {
+        boss = "Cloud (Olympus Coliseum)",
         world = 11,
         area = 2,
         set = 0,
@@ -368,6 +400,7 @@ return {
         open_middle = { x = 0.0, z = 0.0 },
     },
     ursula = {
+        boss = "Ursula",
         world = 9,
         area = 12,
         set = 2,
@@ -380,6 +413,7 @@ return {
         starts_beside_sora = true,
     },
     ursula_giant = {
+        boss = "Giant Ursula",
         world = 9,
         area = 16,
         set = 0,
@@ -392,6 +426,7 @@ return {
         starts_beside_sora = true,
     },
     oogie_boogie = {
+        boss = "Oogie Boogie",
         world = 10,
         area = 7,
         set = 1,
@@ -403,6 +438,7 @@ return {
         starts_beside_sora = true,
     },
     oogies_manor = {
+        boss = "Oogie's Manor",
         world = 10,
         area = 8,
         set = 1,
@@ -414,6 +450,7 @@ return {
         starts_beside_sora = true,
     },
     phantom = {
+        boss = "Phantom",
         world = 13,
         area = 9,
         set = 1,
@@ -426,6 +463,7 @@ return {
         starts_beside_sora = true,
     },
     riku_ansem = {
+        boss = "Ansem-Riku",
         world = 15,
         area = 14,
         set = 4,
@@ -437,6 +475,7 @@ return {
         starts_beside_sora = true,
     },
     chernabog = {
+        boss = "Chernabog",
         world = 16,
         area = 26,
         set = 0,
@@ -449,6 +488,7 @@ return {
         starts_beside_sora = true,
     },
     ansem_first = {
+        boss = "Ansem (First Fight)",
         world = 16,
         area = 30,
         set = 0,
@@ -461,6 +501,7 @@ return {
         starts_beside_sora = true,
     },
     ansem_darkside = {
+        boss = "Darkside (End of the World)",
         world = 16,
         area = 30,
         set = 0,
@@ -473,6 +514,7 @@ return {
         starts_beside_sora = true,
     },
     ansem_second = {
+        boss = "Ansem (Second Fight)",
         world = 16,
         area = 30,
         set = 0,
@@ -485,6 +527,7 @@ return {
         starts_beside_sora = true,
     },
     pegasus_cup_leon = {
+        boss = "Leon (Pegasus Cup)",
         world = 11,
         area = 5,
         set = 0,
@@ -496,6 +539,7 @@ return {
         starts_beside_sora = false,
     },
     pegasus_cup_yuffie = {
+        boss = "Yuffie (Pegasus Cup)",
         world = 11,
         area = 5,
         set = 0,
@@ -507,6 +551,7 @@ return {
         starts_beside_sora = false,
     },
     hercules_cup_cloud = {
+        boss = "Cloud (Hercules Cup)",
         world = 11,
         area = 2,
         set = 9,
@@ -519,6 +564,7 @@ return {
         starts_beside_sora = false,
     },
     hercules_cup_hercules = {
+        boss = "Hercules",
         world = 11,
         area = 2,
         set = 9,
@@ -531,6 +577,7 @@ return {
         starts_beside_sora = false,
     },
     hades_cup_yuffie = {
+        boss = "Yuffie (Hades Cup)",
         world = 11,
         area = 5,
         set = 4,
@@ -542,6 +589,7 @@ return {
         starts_beside_sora = false,
     },
     hades_cup_leon = {
+        boss = "Leon (Hades Cup)",
         world = 11,
         area = 5,
         set = 4,
@@ -553,6 +601,7 @@ return {
         starts_beside_sora = false,
     },
     hades_cup_cloud = {
+        boss = "Cloud (Hades Cup)",
         world = 11,
         area = 5,
         set = 4,
@@ -564,6 +613,7 @@ return {
         starts_beside_sora = false,
     },
     hades_cup_hades = {
+        boss = "Hades (Hades Cup)",
         world = 11,
         area = 6,
         set = 4,
@@ -577,6 +627,7 @@ return {
         starts_beside_sora = false,
     },
     glut_first_fight = {
+        boss = "Glut",
         world = 9,
         area = 6,
         set = 2,
@@ -590,6 +641,7 @@ return {
         starts_beside_sora = true,
     },
     tidus_first_day = {
+        boss = "Tidus",
         world = 1,
         area = 0,
         set = 0,
@@ -603,6 +655,7 @@ return {
         starts_beside_sora = false,
     },
     selphie_first_day = {
+        boss = "Selphie",
         world = 1,
         area = 0,
         set = 0,
@@ -616,6 +669,7 @@ return {
         starts_beside_sora = false,
     },
     wakka_first_day = {
+        boss = "Wakka",
         world = 1,
         area = 0,
         set = 0,
@@ -629,6 +683,7 @@ return {
         starts_beside_sora = false,
     },
     tidus_second_day = {
+        boss = "Tidus",
         world = 1,
         area = 0,
         set = 2,
@@ -642,6 +697,7 @@ return {
         starts_beside_sora = false,
     },
     selphie_second_day = {
+        boss = "Selphie",
         world = 1,
         area = 0,
         set = 2,
@@ -655,6 +711,7 @@ return {
         starts_beside_sora = false,
     },
     wakka_second_day = {
+        boss = "Wakka",
         world = 1,
         area = 0,
         set = 2,

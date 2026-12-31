@@ -5,6 +5,7 @@ local native = require("helpers.native")
 local memory = require("helpers.memory")
 local call_redirect = require("helpers.call_redirect")
 local resource_handles = require("helpers.resource_handles")
+local boss_cauldron = require("modules.boss_cauldron")
 local boss_records = require("modules.boss_records")
 local enemy_stats = require("modules.enemy_stats")
 local unflinching = require("modules.unflinching")
@@ -121,7 +122,7 @@ local function swapped_places_in_this_room()
     local place_names = {}
     for place_name, place in pairs(BOSS_PLACES) do
         local is_here = place.world == world and place.area == area and place.set == set
-        if is_here and replacements[place_name] ~= nil then
+        if is_here and replacements[place.boss] ~= nil then
             table.insert(place_names, place_name)
         end
     end
@@ -155,6 +156,7 @@ local function new_fight(place, replacement_name, records)
         saved_bodies = {},
         held_heights = {},
         arena_center = nil,
+        cauldron = nil,
         last_hp = nil,
         scene_is_running = false,
         frames_since_defeat = 0,
@@ -168,7 +170,7 @@ end
 
 local function prepare_place(room, place_name)
     local place = BOSS_PLACES[place_name]
-    local replacement_name = replacements[place_name]
+    local replacement_name = replacements[place.boss]
     local records, problem = boss_records.add_replacement_records(room, place, replacement_name)
     if records == nil then
         log(place_name .. " keeps its own boss: " .. problem)
@@ -737,6 +739,38 @@ local function wait_for_the_fight()
     log("the replacement fights")
 end
 
+local function find_cauldron()
+    local cauldron_bodies = fight.known_replacement.cauldron
+    if cauldron_bodies == nil then
+        return nil
+    end
+    return find_entity(fight.replacement_id + cauldron_bodies.body_number)
+end
+
+local function hold_cauldron_in_place()
+    local cauldron = find_cauldron()
+    if cauldron ~= nil then
+        boss_cauldron.hold_cauldron(cauldron, fight.arena_center)
+    end
+end
+
+local function update_cauldron(replacement)
+    local cauldron = find_cauldron()
+    if cauldron == nil then
+        return
+    end
+    if fight.cauldron == nil then
+        fight.cauldron = boss_cauldron.new_cauldron()
+    end
+    local cauldron_bodies = fight.known_replacement.cauldron
+    boss_cauldron.update_cauldron(fight.cauldron, {
+        cauldron = cauldron,
+        ursula = replacement,
+        first_eel = find_entity(fight.replacement_id + cauldron_bodies.first_eel_number),
+        second_eel = find_entity(fight.replacement_id + cauldron_bodies.second_eel_number),
+    })
+end
+
 local function show_original_in_scene()
     if fight.scene_is_running then
         return
@@ -875,6 +909,7 @@ local function go_on_with_the_fight()
     end
     keep_original_asleep()
     hold_replacement_level_with_sora()
+    hold_cauldron_in_place()
     set_size_of_replacement(replacement)
     fight.frames_of_fight = fight.frames_of_fight + 1
     fight.last_hp = read_hp(replacement)
@@ -885,6 +920,7 @@ local function go_on_with_the_fight()
     end
     bring_back_when_lost(replacement)
     call_missing_company(replacement)
+    update_cauldron(replacement)
 end
 
 local function give_the_scene_its_boss()
@@ -938,6 +974,7 @@ local function wait_for_the_defeat_to_end()
     end
     keep_original_asleep()
     hold_replacement_level_with_sora()
+    hold_cauldron_in_place()
     fight.frames_since_defeat = fight.frames_since_defeat + 1
     local replacement = find_replacement()
     local still_plays = replacement ~= nil and not defeat_is_over()
@@ -1186,6 +1223,18 @@ local function script_must_see_hit(victim, hit_record)
     return body_part == rules.shield_part and list_has(rules.shield_damage_types, damage_type)
 end
 
+local function watch_hit(victim, hit_record)
+    local entity_id = memory.read_unsigned_32(victim + ENTITY_ID, true)
+    for _, running_fight in ipairs(list_running_fights()) do
+        if running_fight.cauldron ~= nil then
+            local cauldron_id = running_fight.replacement_id + running_fight.known_replacement.cauldron.body_number
+            if entity_id == cauldron_id then
+                boss_cauldron.remember_hit(running_fight.cauldron, hit_record)
+            end
+        end
+    end
+end
+
 local function keep_music_in_fights_without_scene()
     local music_calls = {
         fnc_bgm_set_volume_fade_field_call,
@@ -1234,15 +1283,25 @@ local function install()
     if not prevents_staggers then
         log("replacements can stagger: " .. problem)
     end
+    unflinching.set_hit_watcher(watch_hit)
     keep_music_in_fights_without_scene()
     log("installed")
     return true
 end
 
+local function has_a_place(boss)
+    for _, place in pairs(BOSS_PLACES) do
+        if place.boss == boss then
+            return true
+        end
+    end
+    return false
+end
+
 local function set_boss_swaps(new_replacements)
-    for place_name in pairs(new_replacements) do
-        if BOSS_PLACES[place_name] == nil then
-            log("unknown boss place " .. tostring(place_name))
+    for boss in pairs(new_replacements) do
+        if not has_a_place(boss) then
+            log("unknown boss " .. tostring(boss))
             return false
         end
     end

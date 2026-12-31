@@ -542,3 +542,4 @@ enemy_script_buffers_in_use = 0x2DE5BE0
 fnc_hit_dispatch_to_victim = 0x2B59F0
 fnc_hit_dispatch_to_victim_call_process_reactions = 0x2B6CD0
 g_dwRoomScriptVars = 0x2DB855C
+fnc_send_actor_message = 0x295B10

@@ -30,6 +30,7 @@ local LAST_DAMAGE_TYPE = 8
 
 local is_unflinching = nil
 local script_must_see_hit = nil
+local hit_watcher = nil
 local original_dispatch_hit = nil
 local installed = false
 
@@ -106,9 +107,20 @@ local function needs_the_script(victim, hit_record)
     return answer
 end
 
+local function show_hit_to_watcher(victim, hit_record)
+    if hit_watcher == nil then
+        return
+    end
+    local ok, problem = pcall(hit_watcher, victim, hit_record)
+    if not ok then
+        log("error: " .. tostring(problem))
+    end
+end
+
 local function dispatch_hit(victim, hit_record)
     local victim_address = cffi.tonumber(victim)
     local hit_record_address = cffi.tonumber(hit_record)
+    show_hit_to_watcher(victim_address, hit_record_address)
     local ok, ignore_flinch = pcall(should_ignore_flinch, victim_address, hit_record_address)
     if not ok then
         log("error: " .. tostring(ignore_flinch))
@@ -141,7 +153,12 @@ local function start_unflinching(is_actor_unflinching, must_script_see_hit)
     return true, nil
 end
 
+local function set_hit_watcher(watcher)
+    hit_watcher = watcher
+end
+
 return {
     start_unflinching = start_unflinching,
+    set_hit_watcher = set_hit_watcher,
     damage_type_of = damage_type_of,
 }
